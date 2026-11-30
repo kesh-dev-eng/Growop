@@ -53,6 +53,7 @@ public final class StationManager {
         Station st = new Station(UUID.randomUUID(), type, BlockKey.of(block));
         st.owner = owner;
         st.fixed = fixed;
+        st.lastTick = System.currentTimeMillis();
         byId.put(st.id, st);
         byPos.put(st.pos, st);
         return st;
@@ -79,7 +80,22 @@ public final class StationManager {
         return out;
     }
 
+    public void closeAll() {
+        for (Station st : byId.values()) {
+            if (st.inventory != null) {
+                for (HumanEntity viewer : new ArrayList<>(st.inventory.getViewers())) {
+                    viewer.closeInventory();
+                }
+                st.contents = st.inventory.getContents();
+            }
+        }
+    }
+
     public void remove(Station st, boolean drop) {
+        remove(st, drop, true);
+    }
+
+    public void remove(Station st, boolean drop, boolean clearBlock) {
         plugin.displays().remove(st);
         if (st.inventory != null) {
             for (HumanEntity viewer : new ArrayList<>(st.inventory.getViewers())) {
@@ -105,7 +121,9 @@ public final class StationManager {
                 w.dropItemNaturally(center, item);
             }
         }
-        loc.getBlock().setType(Material.AIR, false);
+        if (clearBlock) {
+            loc.getBlock().setType(Material.AIR, false);
+        }
     }
 
     public boolean inTent(Station pot) {

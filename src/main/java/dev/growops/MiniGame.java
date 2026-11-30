@@ -77,6 +77,10 @@ public final class MiniGame implements InventoryHolder {
         newRound();
         render();
         player.openInventory(inv);
+        if (player.getOpenInventory().getTopInventory().getHolder() != this) {
+            onClose();
+            return;
+        }
         task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, period, period);
     }
 

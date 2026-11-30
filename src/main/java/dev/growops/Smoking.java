@@ -9,6 +9,11 @@ import org.bukkit.Registry;
 import org.bukkit.Sound;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -27,7 +32,7 @@ import java.util.UUID;
  * (flame, puffs of smoke, sounds) and then applies the strain's potion effects.
  * Effect length scales with the joint's quality.
  */
-public final class Smoking {
+public final class Smoking implements Listener {
     private final GrowOpsPlugin plugin;
     private final Set<UUID> smoking = new HashSet<>();
     private final Map<UUID, Long> cooldown = new HashMap<>();
@@ -44,7 +49,7 @@ public final class Smoking {
             ItemStack out = sid == null ? plugin.items().create("joint", 1)
                     : plugin.items().product("joint", 1, sid, plugin.items().qualityOf(joint));
             p.getInventory().setItemInMainHand(out);
-            Util.bar(p, "<gray>You put it out.");
+            Util.bar(p, "<gray>You put out the joint.");
             return;
         }
         if (smoking.contains(id)) {
@@ -53,11 +58,11 @@ public final class Smoking {
         long now = System.currentTimeMillis();
         long until = cooldown.getOrDefault(id, 0L);
         if (now < until) {
-            Util.bar(p, "<gray>Give it a minute... (" + ((until - now) / 1000 + 1) + "s)");
+            Util.bar(p, "<gray>Wait a moment... (" + ((until - now) / 1000 + 1) + "s)");
             return;
         }
         if (cfg.getBoolean("joint.require-lighter", true) && !hasLighter(p)) {
-            Util.bar(p, "<red>You need a lighter to light this.");
+            Util.bar(p, "<red>You need a Lighter in your inventory!");
             return;
         }
         Strain strain = plugin.strains().get(plugin.items().strainOf(joint));
@@ -87,7 +92,7 @@ public final class Smoking {
         Location eye = p.getEyeLocation();
         p.getWorld().playSound(eye, Sound.ITEM_FLINTANDSTEEL_USE, 0.7f, 1.6f);
         p.getWorld().spawnParticle(Particle.FLAME, eye.clone().add(eye.getDirection().multiply(0.5)).add(0, -0.15, 0), 4, 0.03, 0.03, 0.03, 0.0);
-        Util.bar(p, "<gold>You light up some <white>" + fStrain.name() + "<gold>...");
+        Util.bar(p, "<gold>Smoking <white>" + fStrain.name() + "<gold>...");
 
         int puffs = Math.max(2, cfg.getInt("joint.puffs", 5));
         new BukkitRunnable() {
@@ -125,6 +130,32 @@ public final class Smoking {
                 cancel();
             }
         }.runTaskTimer(plugin, 12L, 12L);
+    }
+
+    @EventHandler
+    public void onDrop(PlayerDropItemEvent e) {
+        if (smoking.contains(e.getPlayer().getUniqueId())
+                && plugin.items().is(e.getItemDrop().getItemStack(), "joint_lit")) {
+            e.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onClick(InventoryClickEvent e) {
+        if (e.getWhoClicked() instanceof Player p && smoking.contains(p.getUniqueId())) {
+            if (plugin.items().is(e.getCurrentItem(), "joint_lit")
+                    || plugin.items().is(e.getCursor(), "joint_lit")) {
+                e.setCancelled(true);
+            }
+        }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent e) {
+        Player p = e.getPlayer();
+        if (smoking.remove(p.getUniqueId())) {
+            removeLit(p, p.getInventory().getHeldItemSlot());
+        }
     }
 
     private void removeLit(Player p, int slot) {
@@ -194,7 +225,6 @@ public final class Smoking {
             names.append("<white>").append(prettify(name)).append(level > 1 ? " " + roman(level) : "");
         }
         if (levitated && cfg.getBoolean("joint.levitation-safety", true)) {
-            // so nobody falls to their death when levitation ends
             double safe = cfg.getDouble("joint.levitation-safety-seconds", 20);
             p.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, (int) (safe * 20), 0, true, false, false));
         }

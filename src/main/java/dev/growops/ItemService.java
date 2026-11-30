@@ -144,7 +144,10 @@ public final class ItemService {
         }
         if (it == null) {
             it = new ItemStack(d.material());
-            ItemMeta m = it.getItemMeta();
+        }
+        it.setAmount(Math.max(1, amount));
+        ItemMeta m = it.getItemMeta();
+        if (m != null) {
             m.displayName(Text.c(d.name()));
             if (!d.lore().isEmpty()) {
                 List<Component> lore = new ArrayList<>();
@@ -153,12 +156,9 @@ public final class ItemService {
                 }
                 m.lore(lore);
             }
+            m.getPersistentDataContainer().set(keyItem, PersistentDataType.STRING, logicalKey);
             it.setItemMeta(m);
         }
-        it.setAmount(Math.max(1, amount));
-        ItemMeta m = it.getItemMeta();
-        m.getPersistentDataContainer().set(keyItem, PersistentDataType.STRING, logicalKey);
-        it.setItemMeta(m);
         if (logicalKey.equals("watering_can")) {
             setWater(it, plugin.getConfig().getInt("watering-can.capacity", 10));
         }

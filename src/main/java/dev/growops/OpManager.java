@@ -91,6 +91,11 @@ public final class OpManager {
         if (op.doorOpen || !op.hasDoor()) {
             return;
         }
+        int max = plugin.getConfig().getInt("growop.max-door-blocks", 300);
+        if (op.doorVolume() > max) {
+            plugin.getLogger().warning("Grow-op " + op.id + " door exceeds growop.max-door-blocks (" + max + ").");
+            return;
+        }
         World w = Bukkit.getWorld(op.world);
         if (w == null) {
             return;

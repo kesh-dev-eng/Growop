@@ -17,7 +17,6 @@ public final class GrowOpsPlugin extends JavaPlugin {
     private OpManager ops;
     private Hud hud;
     private Smoking smoking;
-    private JointBox jointBox;
 
     @Override
     public void onEnable() {
@@ -26,7 +25,6 @@ public final class GrowOpsPlugin extends JavaPlugin {
         saveResourceIfMissing("items.yml");
 
         strains = new StrainRegistry(this);
-        strains.load();
         items = new ItemService(this);
         stations = new StationManager(this);
         displays = new DisplayService(this);
@@ -36,22 +34,23 @@ public final class GrowOpsPlugin extends JavaPlugin {
         ops = new OpManager(this);
         hud = new Hud(this);
         smoking = new Smoking(this);
-        jointBox = new JointBox(this);
 
-        // ItemsAdder loads its items a bit after the server starts, so everything that needs
-        // item definitions waits for that when ItemsAdder is installed.
-        if (getServer().getPluginManager().getPlugin("ItemsAdder") != null) {
-            getServer().getPluginManager().registerEvents(new IaLoadListener(this), this);
-        } else {
-            Bukkit.getScheduler().runTask(this, this::startup);
-        }
+        // Load everything immediately so pots, stations, lockups, and doors are protected from tick 0.
+        strains.load();
+        items.load();
+        stations.load();
+        ops.load();
 
         var pm = getServer().getPluginManager();
+        if (pm.getPlugin("ItemsAdder") != null) {
+            pm.registerEvents(new IaLoadListener(this), this);
+        }
+
         pm.registerEvents(new StationListener(this), this);
         pm.registerEvents(minigames, this);
         pm.registerEvents(processing, this);
         pm.registerEvents(hud, this);
-        pm.registerEvents(jointBox, this);
+        pm.registerEvents(smoking, this);
         pm.registerEvents(new LockupListener(this), this);
 
         GrowOpsCommand cmd = new GrowOpsCommand(this);
@@ -60,36 +59,28 @@ public final class GrowOpsPlugin extends JavaPlugin {
             pc.setExecutor(cmd);
             pc.setTabCompleter(cmd);
         }
-    }
-
-    private boolean started;
-
-    /** Called once items can be created (right away, or after ItemsAdder finished loading). */
-    void startup() {
-        if (started) {
-            return;
-        }
-        started = true;
-        items.load();
-        stations.load();
-        ops.load();
-        displays.refreshAll();
 
         long tickSeconds = Math.max(1, getConfig().getLong("growth.tick-seconds", 10));
+        Bukkit.getScheduler().runTask(this, () -> {
+            growth.tick();
+            displays.refreshAll();
+        });
         Bukkit.getScheduler().runTaskTimer(this, growth::tick, 20L * tickSeconds, 20L * tickSeconds);
         Bukkit.getScheduler().runTaskTimer(this, growth::particles, 20L, 20L);
         Bukkit.getScheduler().runTaskTimer(this, hud::tick, 10L, 10L);
         long save = Math.max(1, getConfig().getLong("save-interval-minutes", 5)) * 60L * 20L;
         Bukkit.getScheduler().runTaskTimer(this, this::saveAll, save, save);
-        growth.tick();
+    }
+
+    /** Re-binds ItemsAdder custom stacks once ItemsAdder finishes loading or reloading. */
+    void onItemsAdderLoaded() {
+        items.load();
     }
 
     @Override
     public void onDisable() {
-        if (!started) {
-            return;
-        }
         minigames.closeAll();
+        stations.closeAll();
         ops.closeAll();
         saveAll();
         displays.removeAll();
@@ -104,7 +95,6 @@ public final class GrowOpsPlugin extends JavaPlugin {
         reloadConfig();
         strains.load();
         items.load();
-        displays.removeAll();
         displays.refreshAll();
     }
 
@@ -124,5 +114,4 @@ public final class GrowOpsPlugin extends JavaPlugin {
     public OpManager ops() { return ops; }
     public Hud hud() { return hud; }
     public Smoking smoking() { return smoking; }
-    public JointBox jointBox() { return jointBox; }
 }

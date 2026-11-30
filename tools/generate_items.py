@@ -12,7 +12,6 @@ import math
 import os
 import random
 
-import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -78,51 +77,6 @@ def finish(img):
     return base.resize((OUT, OUT), Image.LANCZOS)
 
 
-K = 4          # supersample factor for the hi-res plant textures
-OUT_HI = 256   # plant texture size
-JR = random.Random(11)
-
-
-class Scaled:
-    """Draws with the 256-space coordinates onto a K times larger canvas."""
-
-    def __init__(self, img, k):
-        self.d = ImageDraw.Draw(img)
-        self.k = k
-
-    def _pts(self, pts):
-        return [(x * self.k, y * self.k) for x, y in pts]
-
-    def ellipse(self, box, fill=None, outline=None, width=1):
-        self.d.ellipse([v * self.k for v in box], fill=fill, outline=outline, width=max(1, int(width * self.k)))
-
-    def polygon(self, pts, fill=None):
-        self.d.polygon(self._pts(pts), fill=fill)
-
-    def line(self, xy, fill=None, width=1):
-        self.d.line([v * self.k for v in xy], fill=fill, width=max(1, int(width * self.k)))
-
-    def rectangle(self, box, fill=None, outline=None, width=1):
-        self.d.rectangle([v * self.k for v in box], fill=fill, outline=outline, width=max(1, int(width * self.k)))
-
-
-def finish_hi(img, grain=7):
-    """Soft outline, leaf-surface grain, then downsample to the final plant texture size."""
-    a = img.split()[3]
-    ol = a.filter(ImageFilter.MaxFilter(5))
-    base = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    base.paste(Image.new("RGBA", img.size, (10, 20, 10, 190)), (0, 0), ol)
-    base.alpha_composite(img)
-    arr = np.array(base).astype(np.float32)
-    rng = np.random.default_rng(3)
-    raw = np.clip(rng.normal(128, 40, arr.shape[:2]), 0, 255).astype(np.uint8)
-    blurred = np.array(Image.fromarray(raw, "L").filter(ImageFilter.GaussianBlur(0.8))).astype(np.float32)
-    noise = (blurred - 128.0) / 40.0 * grain * 2.2
-    arr[..., :3] += noise[..., None]
-    out = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGBA")
-    return out.resize((OUT_HI, OUT_HI), Image.LANCZOS)
-
-
 def overlay(img, fn):
     """Draw translucent shapes on a separate layer so they blend instead of overwriting pixels."""
     layer = new()
@@ -185,19 +139,9 @@ def leaflet(d, bx, by, ang, length, width, dark, light):
     pts = left + right[::-1]
     a = math.radians(ang)
     ca, sa = math.cos(a), math.sin(a)
-    j = JR.uniform(0.88, 1.12)
-    dark, light = shade(dark, j), shade(light, j)
     rot = [(bx + x * ca - y * sa, by + x * sa + y * ca) for x, y in pts]
     shaded_poly(d, rot, dark, light)
-    vein = shade(light, 1.12) + (255,)
-    for i in range(1, 9):
-        t = i / 9
-        vx, vy = bx + t * length * ca, by + t * length * sa
-        vl = width * math.sin(math.pi * (t ** 0.75)) * 0.8
-        for sg in (-1, 1):
-            va = a + sg * math.radians(52)
-            d.line((vx, vy, vx + vl * math.cos(va), vy + vl * math.sin(va)), fill=vein, width=1)
-    d.line((bx, by, bx + length * 0.92 * ca, by + length * 0.92 * sa), fill=shade(light, 1.2) + (255,), width=2)
+    d.line((bx, by, bx + length * 0.92 * ca, by + length * 0.92 * sa), fill=shade(light, 1.15) + (255,), width=2)
 
 
 def fan_leaf(d, cx, cy, size, n, tilt, dark, light):
@@ -210,81 +154,24 @@ def fan_leaf(d, cx, cy, size, n, tilt, dark, light):
 
 
 def cola(d, cx, cy, h, color, rnd):
-    """Flowering top: many small calyx clusters, thin orange pistils and fine frost."""
-    dark, light = shade(color, 0.5), lerp(color, (255, 255, 255), 0.3)
-    n = max(5, int(h / 8))
+    """Flowering top: stacked calyx blobs, orange pistils and frosty dots."""
+    dark, light = shade(color, 0.6), lerp(color, (255, 255, 255), 0.25)
+    n = max(4, int(h / 14))
     for i in range(n):
         t = i / (n - 1)
-        r = 13 * (1 - 0.6 * t) + 4
+        r = 15 * (1 - 0.55 * t) + 5
         y = cy - h * t
-        for dx in (-1.0, -0.5, 0.0, 0.5, 1.0):
-            jitter = rnd.uniform(-2.5, 2.5)
-            c1 = lerp(dark, color, rnd.uniform(0.0, 0.6))
-            blob(d, cx + dx * r * 0.9 + jitter, y + rnd.uniform(-3, 3), r * 0.55, r * 0.65, c1, light, 5)
-    for _ in range(int(h * 1.3)):
-        x = cx + rnd.uniform(-15, 15) * (1 - 0.0)
+        for dx in (-r * 0.6, r * 0.6, 0):
+            blob(d, cx + dx + rnd.uniform(-2, 2), y + rnd.uniform(-2, 2), r * 0.8, r * 0.9, dark, light, 6)
+    for _ in range(int(h * 0.7)):
+        x = cx + rnd.uniform(-16, 16)
         y = cy - rnd.uniform(0, h)
         a = rnd.uniform(0, 6.28)
-        ln = rnd.uniform(4, 8)
-        d.line((x, y, x + math.cos(a) * ln, y + math.sin(a) * ln), fill=(rnd.randint(215, 245), rnd.randint(110, 150), rnd.randint(30, 60), 255), width=1)
-    for _ in range(int(h * 1.6)):
-        x = cx + rnd.uniform(-15, 15)
+        d.line((x, y, x + math.cos(a) * 9, y + math.sin(a) * 9), fill=(235, 130, 40, 255), width=2)
+    for _ in range(int(h * 0.8)):
+        x = cx + rnd.uniform(-16, 16)
         y = cy - rnd.uniform(0, h)
-        d.ellipse((x - 0.9, y - 0.9, x + 0.9, y + 0.9), fill=(255, 255, 255, 210))
-
-
-# ---------------------------------------------------------------- plant stages
-
-
-def plant(stage, color, dead=False):
-    img = Image.new("RGBA", (S * K, S * K), (0, 0, 0, 0))
-    d = Scaled(img, K)
-    rnd = random.Random(color[0] * 7 + color[1] * 3 + color[2] + stage)
-    leaf_c = lerp(GREEN, color, 0.30)
-    if dead:
-        leaf_c = (140, 110, 60)
-    dark, light = shade(leaf_c, 0.55), shade(leaf_c, 1.2)
-    stem = (110, 130, 60) if not dead else (110, 85, 50)
-    base_y = 244
-    heights = [60, 105, 140, 172, 195]
-    if dead:
-        heights = [150]
-    h = heights[0 if dead else stage]
-    x = 128
-    sw = 4.5 if stage > 0 or dead else 3
-    shaded_poly(d, [(x - sw, base_y), (x + sw, base_y), (x + sw * 0.45, base_y - h), (x - sw * 0.45, base_y - h)],
-                shade(stem, 0.7), shade(stem, 1.25), 5)
-    for k in range(1, 5 if stage > 1 else 1):
-        ny = base_y - h * k / 5
-        d.ellipse((x - sw * 0.9, ny - 2, x + sw * 0.9, ny + 2), fill=shade(stem, 0.6) + (255,))
-    if dead:
-        for i, ang in enumerate((-150, -30, -120, -60)):
-            leaflet(d, x, base_y - 60 - i * 22, ang + 90 * (i % 2) - 90 * 0, 46, 8, dark, light)
-        return finish_hi(img)
-    if stage == 0:
-        for sx in (-1, 1):
-            blob(d, x + sx * 20, base_y - h, 22, 11, dark, light)
-        leaflet(d, x, base_y - h, -90, 26, 6, dark, light)
-        return finish_hi(img)
-    tiers = [(0.35, 54, 3), (0.55, 64, 5), (0.75, 74, 5), (0.92, 80, 7)]
-    count = {1: 1, 2: 2, 3: 3, 4: 4}[stage]
-    scale = {1: 0.55, 2: 0.8, 3: 1.0, 4: 1.0}[stage]
-    for i in range(count):
-        frac, size, n = tiers[i] if stage > 1 else (1.0, 54, 3)
-        y = base_y - h * frac if stage > 1 else base_y - h
-        s = size * scale
-        for side in (-1, 1):
-            fan_leaf(d, x, y, s, max(3, n), side * 62, dark, light)
-        if stage >= 3 and i == count - 1:
-            fan_leaf(d, x, y - 4, s * 0.8, n, 0, dark, light)
-    if stage == 4:
-        cola(d, x, base_y - h + 18, 62, color, rnd)
-        for fy in (0.45, 0.6, 0.75):
-            for side in (-1, 1):
-                ox = x + side * 14
-                oy = base_y - h * fy
-                cola(d, ox, oy, 22, color, rnd)
-    return finish_hi(img)
+        d.ellipse((x - 1.5, y - 1.5, x + 1.5, y + 1.5), fill=(255, 255, 255, 230))
 
 
 # ---------------------------------------------------------------- products
@@ -439,27 +326,6 @@ def img_rolling_paper():
     return finish(img)
 
 
-def img_joint_box():
-    img = new()
-    d = ImageDraw.Draw(img)
-    # joints poking out of the open box
-    for i, (x, ang) in enumerate(((98, -14), (122, -4), (146, 6), (170, 16))):
-        a = math.radians(ang - 90)
-        x0, y0 = x, 118
-        x1, y1 = x0 + math.cos(a) * 60, y0 + math.sin(a) * 60
-        d.line((x0, y0, x1, y1), fill=(240, 238, 228, 255), width=11)
-        d.line((x0 - 3, y0 - 2, x1 - 3, y1 - 2), fill=(255, 255, 250, 255), width=3)
-        d.ellipse((x1 - 6, y1 - 6, x1 + 6, y1 + 6), fill=(225, 222, 210, 255))
-    paste_rrect(img, (44, 112, 212, 222), 10, (24, 70, 44), (52, 130, 84))
-    d.rectangle((44, 112, 212, 126), fill=(18, 52, 34, 255))
-    d.rectangle((44, 124, 212, 128), fill=(214, 176, 70, 255))
-    d.rectangle((44, 206, 212, 210), fill=(214, 176, 70, 255))
-    d.rounded_rectangle((100, 146, 156, 190), 8, outline=(214, 176, 70, 255), width=4)
-    fan_leaf(d, 128, 186, 22, 5, 0, (214, 176, 70), (240, 210, 110))
-    d.ellipse((120, 128, 136, 144), fill=(214, 176, 70, 255))
-    return finish(img)
-
-
 def img_lighter():
     img = new()
     d = ImageDraw.Draw(img)
@@ -608,22 +474,20 @@ def img_lockup():
 
 BASE_ITEMS = [
     # key, display name, fallback material, lore, texture function
-    ("pot", "<green>Grow Pot", "FLOWER_POT", ["<gray>Place it, then plant a seed."], lambda: img_pot()),
-    ("tent", "<green>Grow Tent", "GREEN_STAINED_GLASS", ["<gray>Pots nearby grow in optimal conditions."], lambda: img_tent()),
-    ("waterer", "<aqua>Auto-Waterer", "CAULDRON", ["<gray>Waters pots around it.", "<gray>Fill it with water buckets."], lambda: img_waterer()),
-    ("processing_table", "<gold>Processing Table", "SMITHING_TABLE", ["<gray>Bag, grind and roll."], lambda: img_table()),
-    ("press", "<gray>Weed Press", "STONECUTTER", ["<gray>Presses ground weed into bricks."], lambda: img_press()),
-    ("lockup", "<dark_gray>Secret Lockup", "BARREL", ["<gray>Sneak + right-click to open."], lambda: img_lockup()),
-    ("watering_can", "<aqua>Watering Can", "BUCKET", ["<gray>Right-click water to refill."], lambda: img_watering_can()),
-    ("fertilizer_yield", "<yellow>Yield Fertilizer", "BONE_MEAL", ["<gray>Apply early. More buds."], lambda: img_fert((230, 180, 40), "yield")),
-    ("fertilizer_speed", "<aqua>Speed Fertilizer", "BONE_MEAL", ["<gray>Apply early. Faster growth."], lambda: img_fert((60, 170, 220), "speed")),
-    ("fertilizer_resist", "<green>Resist Fertilizer", "BONE_MEAL", ["<gray>Apply early. Fewer pests."], lambda: img_fert((70, 170, 80), "resist")),
-    ("pesticide", "<red>Pesticide Spray", "POTION", ["<gray>Cures an infestation."], lambda: img_pesticide()),
-    ("rolling_paper", "<white>Rolling Paper", "PAPER", [], lambda: img_rolling_paper()),
-    ("joint_box", "<gold>Joint Box", "CHEST", ["<gray>Holds up to 64 joints.", "<gray>Right-click to open.", "<gray>Sneak + right-click to take one out."], lambda: img_joint_box()),
-    ("lighter", "<red>Lighter", "FLINT", ["<gray>Needed to light a joint."], lambda: img_lighter()),
-    ("bag_empty", "<white>Empty Bag", "PAPER", [], lambda: img_bag_empty()),
-    ("plant_dead", "<dark_gray>Withered Plant", "DEAD_BUSH", [], lambda: plant(0, GREEN, dead=True)),
+    ("pot", "<green>Grow Pot", "FLOWER_POT", ["<gray>Place it, then right-click with seeds to plant."], lambda: img_pot()),
+    ("tent", "<green>Grow Tent", "GREEN_STAINED_GLASS", ["<gray>Boosts growth & quality for nearby pots."], lambda: img_tent()),
+    ("waterer", "<aqua>Auto-Waterer", "CAULDRON", ["<gray>Auto-waters nearby pots.", "<gray>Right-click with a water bucket to fill."], lambda: img_waterer()),
+    ("processing_table", "<gold>Processing Table", "SMITHING_TABLE", ["<gray>Right-click to bag, grind, or roll."], lambda: img_table()),
+    ("press", "<gray>Weed Press", "STONECUTTER", ["<gray>Right-click with ground weed to press bricks."], lambda: img_press()),
+    ("lockup", "<dark_gray>Secret Lockup", "BARREL", ["<gray>Secret storage. Sneak + right-click to open."], lambda: img_lockup()),
+    ("watering_can", "<aqua>Watering Can", "BUCKET", ["<gray>Right-click a pot to water.", "<gray>Right-click water to refill."], lambda: img_watering_can()),
+    ("fertilizer_yield", "<yellow>Yield Fertilizer", "BONE_MEAL", ["<gray>Use on a young plant (<30%) for more buds."], lambda: img_fert((230, 180, 40), "yield")),
+    ("fertilizer_speed", "<aqua>Speed Fertilizer", "BONE_MEAL", ["<gray>Use on a young plant (<30%) to grow faster."], lambda: img_fert((60, 170, 220), "speed")),
+    ("fertilizer_resist", "<green>Resist Fertilizer", "BONE_MEAL", ["<gray>Use on a young plant (<30%) for fewer pests."], lambda: img_fert((70, 170, 80), "resist")),
+    ("pesticide", "<red>Pesticide Spray", "POTION", ["<gray>Right-click an infested plant to cure pests."], lambda: img_pesticide()),
+    ("rolling_paper", "<white>Rolling Paper", "PAPER", ["<gray>Used at a Processing Table to roll joints."], lambda: img_rolling_paper()),
+    ("lighter", "<red>Lighter", "FLINT", ["<gray>Keep in inventory and right-click a joint."], lambda: img_lighter()),
+    ("bag_empty", "<white>Empty Bag", "PAPER", ["<gray>Used at a Processing Table to bag buds."], lambda: img_bag_empty()),
 ]
 # generic (no strain) versions of the product items; strain variants are added below
 PRODUCTS = [
@@ -634,8 +498,6 @@ PRODUCTS = [
     ("joint_lit", "<gold>Lit Joint", "BLAZE_ROD", lambda c, s: img_joint(c, True)),
     ("brick", "<dark_green>Weed Brick", "MOSS_BLOCK", img_brick),
 ]
-STAGE_NAMES = ["Seedling", "Sprout", "Young Plant", "Growing Plant", "Flowering Plant"]
-STAGE_MATS = ["WHEAT_SEEDS", "SHORT_GRASS", "FERN", "LARGE_FERN", "SWEET_BERRY_BUSH"]
 
 
 def q(s):
@@ -666,29 +528,20 @@ def main():
         items.append((key, name, mat, lore, None, fn()))
     for key, name, mat, fn in PRODUCTS:
         items.append((key, name, mat, [], None, fn(GREEN, 1)))
-    for i in range(5):
-        items.append((f"plant_stage_{i}", f"<green>{STAGE_NAMES[i]}", STAGE_MATS[i], [], None, plant(i, GREEN)))
 
-    strain_stage_keys = {}
     for sid, sname, col, *_rest in STRAINS:
         c = rgb(col)
         seed = sum(ord(ch) for ch in sid)
-        items.append((f"seed_{sid}", f"<white>{sname} Seeds", "WHEAT_SEEDS", ["<gray>Plant in a grow pot."], None, img_seed(c, seed)))
+        items.append((f"seed_{sid}", f"<white>{sname} Seeds", "WHEAT_SEEDS", ["<gray>Right-click a Grow Pot to plant."], None, img_seed(c, seed)))
         for key, name, mat, fn in PRODUCTS:
             items.append((f"{key}_{sid}", name, mat, [], key, fn(c, seed)))
-        keys = []
-        for i in range(5):
-            k = f"plant_{sid}_stage_{i}"
-            keys.append(k)
-            items.append((k, f"<green>{sname} {STAGE_NAMES[i]}", STAGE_MATS[i], [], f"plant_stage_{i}", plant(i, c)))
-        strain_stage_keys[sid] = keys
 
     plugin = [
         "# Logical item keys used by GrowOps.",
-        "# 'itemsadder' = the ItemsAdder id (namespace:id). If ItemsAdder is missing or the id does not exist,",
-        "# the plugin falls back to 'material' with the name and lore below.",
-        "# 'base' marks a visual variant (per-strain model) of another item. Change any 'itemsadder' value",
-        "# to point at your own ItemsAdder items.",
+        "# Easy texture setup:",
+        "#   - 'itemsadder': ItemsAdder id (namespace:id). Set to \"\" to use the vanilla 'material' instead.",
+        "#   - 'material': Vanilla Minecraft item used if ItemsAdder is missing or 'itemsadder' is empty.",
+        "#   - 'base': Shares behavior with the base item while giving each strain its own texture.",
         "items:",
     ]
     ia = ["info:", f"  namespace: {NS}", "items:"]
@@ -710,10 +563,11 @@ def main():
         f.write("\n".join(ia) + "\n")
 
     sy = [
-        "# Each strain automatically gets a seed item \"seed_<id>\" and per-strain bud/bag/ground/joint/brick/plant models.",
+        "# Each strain automatically gets a seed item \"seed_<id>\" and per-strain bud/bag/ground/joint/brick items.",
+        "# Plants grow in pots as vanilla Minecraft saplings & plants (configured in config.yml under plant.stage-blocks).",
+        "# Optional per-strain override: stage-blocks: [POTTED_OAK_SAPLING, ...]",
         "# effects: potion effects given when a joint of this strain is smoked. Format NAME or NAME:level.",
         "#   Duration = joint.duration-seconds x quality (see config.yml). Optional third part caps seconds: NAME:level:maxSeconds",
-        "# stage-items: the 5 plant models (seed ... flowering). Remove the line to use the generic plant models.",
         "strains:",
     ]
     for sid, sname, col, grow, water, yld, sds, mut, decay, opt, qual, eff in STRAINS:
@@ -730,7 +584,6 @@ def main():
             f"    requires-optimal: {'true' if opt else 'false'}",
             f"    base-quality: {qual}",
             "    effects: [" + ", ".join(q(e) for e in eff) + "]",
-            "    stage-items: [" + ", ".join(strain_stage_keys[sid]) + "]",
         ]
     with open(os.path.join(res, "strains.yml"), "w") as f:
         f.write("\n".join(sy) + "\n")
