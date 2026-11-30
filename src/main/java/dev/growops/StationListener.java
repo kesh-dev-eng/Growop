@@ -11,6 +11,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -62,7 +63,7 @@ public final class StationListener implements Listener {
 
     // ================================================================== interaction
 
-    @EventHandler(priority = EventPriority.HIGH)
+    @EventHandler(priority = EventPriority.LOWEST)
     public void onInteract(PlayerInteractEvent e) {
         Action a = e.getAction();
         if (a != Action.RIGHT_CLICK_BLOCK && a != Action.RIGHT_CLICK_AIR) {
@@ -78,7 +79,10 @@ public final class StationListener implements Listener {
                     || plugin.ops().atSwitch(b) != null)) {
                 e.setCancelled(true);
             } else if (plugin.items().idOf(p.getInventory().getItemInOffHand()) != null) {
-                e.setCancelled(true);
+                e.setUseItemInHand(Event.Result.DENY);
+                if (b == null || !b.getType().isInteractable() || p.isSneaking()) {
+                    e.setCancelled(true);
+                }
             }
             return;
         }
@@ -107,6 +111,10 @@ public final class StationListener implements Listener {
             }
         }
         if (a != Action.RIGHT_CLICK_BLOCK || b == null) {
+            if (key != null) {
+                e.setUseItemInHand(Event.Result.DENY);
+                e.setCancelled(true);
+            }
             return;
         }
 
@@ -137,9 +145,12 @@ public final class StationListener implements Listener {
             return;
         }
 
-        // Prevent GrowOps items (seeds on farmland, bonemeal on grass, dyes on signs, brick blocks, etc.) from acting as vanilla items.
-        if (key != null && (!b.getType().isInteractable() || p.isSneaking())) {
-            e.setCancelled(true);
+        // Prevent GrowOps items (and PAPER/banknote plugins or vanilla actions) from firing when holding GrowOps items.
+        if (key != null) {
+            e.setUseItemInHand(Event.Result.DENY);
+            if (!b.getType().isInteractable() || p.isSneaking()) {
+                e.setCancelled(true);
+            }
         }
     }
 

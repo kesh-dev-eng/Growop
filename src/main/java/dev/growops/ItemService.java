@@ -81,9 +81,9 @@ public final class ItemService {
                 if (s == null) {
                     continue;
                 }
-                Material m = Material.matchMaterial(s.getString("material", "PAPER"));
+                Material m = Material.matchMaterial(s.getString("material", "CLAY_BALL"));
                 if (m == null) {
-                    m = Material.PAPER;
+                    m = Material.CLAY_BALL;
                 }
                 defs.put(key, new ItemDef(key, s.getString("itemsadder", ""), m, s.getString("name", key), s.getStringList("lore"), s.getString("base")));
             }

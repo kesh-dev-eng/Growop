@@ -485,9 +485,9 @@ BASE_ITEMS = [
     ("fertilizer_speed", "<aqua>Speed Fertilizer", "BONE_MEAL", ["<gray>Use on a young plant (<30%) to grow faster."], lambda: img_fert((60, 170, 220), "speed")),
     ("fertilizer_resist", "<green>Resist Fertilizer", "BONE_MEAL", ["<gray>Use on a young plant (<30%) for fewer pests."], lambda: img_fert((70, 170, 80), "resist")),
     ("pesticide", "<red>Pesticide Spray", "POTION", ["<gray>Right-click an infested plant to cure pests."], lambda: img_pesticide()),
-    ("rolling_paper", "<white>Rolling Paper", "PAPER", ["<gray>Used at a Processing Table to roll joints."], lambda: img_rolling_paper()),
+    ("rolling_paper", "<white>Rolling Paper", "FEATHER", ["<gray>Used at a Processing Table to roll joints."], lambda: img_rolling_paper()),
     ("lighter", "<red>Lighter", "FLINT", ["<gray>Keep in inventory and right-click a joint."], lambda: img_lighter()),
-    ("bag_empty", "<white>Empty Bag", "PAPER", ["<gray>Used at a Processing Table to bag buds."], lambda: img_bag_empty()),
+    ("bag_empty", "<white>Empty Bag", "RABBIT_HIDE", ["<gray>Used at a Processing Table to bag buds."], lambda: img_bag_empty()),
 ]
 # generic (no strain) versions of the product items; strain variants are added below
 PRODUCTS = [
@@ -552,7 +552,7 @@ def main():
         if lore:
             plugin.append("    lore:")
             plugin += [f"      - {q(l)}" for l in lore]
-        ia += [f"  {key}:", f"    display_name: {q(plain(name))}", "    resource:", "      material: PAPER",
+        ia += [f"  {key}:", f"    display_name: {q(plain(name))}", "    resource:", "      material: CLAY_BALL",
                "      generate: true", "      textures:", f"        - item/{key}.png"]
         image.save(os.path.join(tex, key + ".png"))
 

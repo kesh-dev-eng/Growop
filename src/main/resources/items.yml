@@ -74,7 +74,7 @@ items:
       - "<gray>Right-click an infested plant to cure pests."
   rolling_paper:
     itemsadder: "growops:rolling_paper"
-    material: PAPER
+    material: FEATHER
     name: "<white>Rolling Paper"
     lore:
       - "<gray>Used at a Processing Table to roll joints."
@@ -86,7 +86,7 @@ items:
       - "<gray>Keep in inventory and right-click a joint."
   bag_empty:
     itemsadder: "growops:bag_empty"
-    material: PAPER
+    material: RABBIT_HIDE
     name: "<white>Empty Bag"
     lore:
       - "<gray>Used at a Processing Table to bag buds."
