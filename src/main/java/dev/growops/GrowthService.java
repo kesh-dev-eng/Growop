@@ -25,85 +25,118 @@ public final class GrowthService {
         StationManager sm = plugin.stations();
         long now = System.currentTimeMillis();
         double maxDt = cfg.getDouble("growth.max-catchup-minutes", 30) * 60.0;
+        double stepSec = Math.max(1.0, cfg.getDouble("growth.tick-seconds", 10));
         List<Station> list = new ArrayList<>(sm.all());
+
         List<Station> waterers = new ArrayList<>();
+        List<Station> pots = new ArrayList<>();
         for (Station st : list) {
             if (st.type == StationType.WATERER) {
                 waterers.add(st);
-            }
-        }
-
-        for (Station st : waterers) {
-            if (st.tank > 0) {
-                runWaterer(st, list);
-            }
-        }
-        for (Station st : list) {
-            if (st.type != StationType.POT) {
-                continue;
-            }
-            if (st.plant == null) {
-                st.lastTick = now;
-                continue;
-            }
-            if (st.lastTick <= 0) {
-                st.lastTick = now;
-                continue;
-            }
-            double dt = Math.min(maxDt, (now - st.lastTick) / 1000.0);
-            st.lastTick = now;
-            if (dt <= 0) {
-                continue;
-            }
-            if (dt <= 60.0) {
-                update(st, dt);
-            } else {
-                // Step catch-up in 30-second slices so water drains naturally and waterers can refill pots.
-                double rem = dt;
-                while (rem > 0 && !st.plant.dead) {
-                    double sub = Math.min(30.0, rem);
-                    rem -= sub;
-                    tryAutoWater(st, waterers);
-                    update(st, sub);
+            } else if (st.type == StationType.POT) {
+                if (st.plant == null) {
+                    st.lastTick = now;
+                } else {
+                    pots.add(st);
                 }
             }
-            plugin.displays().refresh(st);
         }
-    }
 
-    private void tryAutoWater(Station pot, List<Station> waterers) {
-        if (pot.plant == null || pot.plant.dead) {
-            return;
+        double[] rem = new double[pots.size()];
+        double maxRemaining = 0;
+        for (int i = 0; i < pots.size(); i++) {
+            Station st = pots.get(i);
+            double dt = Math.min(maxDt, Math.max(0, (now - st.lastTick) / 1000.0));
+            st.lastTick = now;
+            rem[i] = dt;
+            if (dt > maxRemaining) {
+                maxRemaining = dt;
+            }
         }
-        FileConfiguration cfg = plugin.getConfig();
-        int radius = cfg.getInt("waterer.radius", 4);
-        double below = cfg.getDouble("waterer.refill-below", 50);
-        if (pot.plant.water >= below) {
-            return;
+
+        if (maxRemaining > 0) {
+            // Step large offline catchup intervals so Auto-Waterers can refill pots during catchup
+            if (maxRemaining > stepSec * 1.5) {
+                while (true) {
+                    boolean anyLeft = false;
+                    for (double r : rem) {
+                        if (r > 0) {
+                            anyLeft = true;
+                            break;
+                        }
+                    }
+                    if (!anyLeft) {
+                        break;
+                    }
+                    runWaterers(waterers, pots, rem, false);
+                    for (int i = 0; i < pots.size(); i++) {
+                        if (rem[i] <= 0) {
+                            continue;
+                        }
+                        double slice = Math.min(stepSec, rem[i]);
+                        update(pots.get(i), slice);
+                        rem[i] -= slice;
+                    }
+                }
+            } else {
+                runWaterers(waterers, pots, rem, true);
+                for (int i = 0; i < pots.size(); i++) {
+                    if (rem[i] > 0) {
+                        update(pots.get(i), rem[i]);
+                    }
+                }
+            }
         }
+
+        // Final watering pass so pots that just dipped below threshold get watered right away
+        runWaterers(waterers, pots, null, true);
+
         for (Station w : waterers) {
-            if (w.tank <= 0 || !pot.pos.world().equals(w.pos.world())) {
-                continue;
+            plugin.displays().syncWaterer(w);
+        }
+        for (Station pot : pots) {
+            plugin.displays().refresh(pot);
+        }
+    }
+
+    /** Waters nearby pots from a single waterer immediately (e.g. right after filling its tank). */
+    public void waterAround(Station waterer) {
+        if (waterer.type != StationType.WATERER || waterer.tank <= 0) {
+            return;
+        }
+        List<Station> pots = new ArrayList<>();
+        for (Station st : plugin.stations().all()) {
+            if (st.type == StationType.POT && st.plant != null && !st.plant.dead) {
+                pots.add(st);
             }
-            long dx = pot.pos.x() - w.pos.x();
-            long dy = pot.pos.y() - w.pos.y();
-            long dz = pot.pos.z() - w.pos.z();
-            if (dx * dx + dy * dy + dz * dz <= (long) radius * radius) {
-                pot.plant.water = 100;
-                w.tank--;
-                return;
+        }
+        runWaterer(waterer, pots, null, true);
+        plugin.displays().syncWaterer(waterer);
+        for (Station pot : pots) {
+            plugin.displays().refresh(pot);
+        }
+    }
+
+    private void runWaterers(List<Station> waterers, List<Station> pots, double[] activeMask, boolean particles) {
+        for (Station w : waterers) {
+            if (w.tank > 0) {
+                runWaterer(w, pots, activeMask, particles);
             }
         }
     }
 
-    private void runWaterer(Station waterer, List<Station> all) {
+    private void runWaterer(Station waterer, List<Station> pots, double[] activeMask, boolean particles) {
         FileConfiguration cfg = plugin.getConfig();
         int radius = cfg.getInt("waterer.radius", 4);
         double below = cfg.getDouble("waterer.refill-below", 50);
-        for (Station pot : all) {
+        for (int i = 0; i < pots.size(); i++) {
             if (waterer.tank <= 0) {
                 return;
             }
+            if (activeMask != null && activeMask[i] <= 0) {
+                continue;
+            }
+            Station pot = pots.get(i);
             if (pot.type != StationType.POT || pot.plant == null || pot.plant.dead) {
                 continue;
             }
@@ -119,9 +152,11 @@ public final class GrowthService {
             if (pot.plant.water < below) {
                 pot.plant.water = 100;
                 waterer.tank--;
-                Location loc = pot.location();
-                if (loc != null && loc.getWorld().isChunkLoaded(pot.pos.x() >> 4, pot.pos.z() >> 4)) {
-                    loc.getWorld().spawnParticle(Particle.SPLASH, loc.clone().add(0.5, 0.8, 0.5), 14, 0.2, 0.1, 0.2, 0.0);
+                if (particles) {
+                    Location loc = pot.location();
+                    if (loc != null && loc.getWorld().isChunkLoaded(pot.pos.x() >> 4, pot.pos.z() >> 4)) {
+                        loc.getWorld().spawnParticle(Particle.SPLASH, loc.clone().add(0.5, 0.85, 0.5), 14, 0.2, 0.1, 0.2, 0.0);
+                    }
                 }
             }
         }
@@ -199,13 +234,13 @@ public final class GrowthService {
         return plugin.getConfig().getDouble("fertilizers." + key + "." + field, def);
     }
 
-    /** -1 for dead, 0 (seedling) up to stages-1 (ready to harvest). */
+    /** -1 for dead, 0 (seed) up to stages-1 (ready to harvest). */
     public int stageOf(Plant p, Strain s) {
-        int stages = Math.max(1, plugin.getConfig().getInt("growth.stages", 5));
+        int stages = plugin.getConfig().getInt("growth.stages", 5);
         if (p.dead) {
             return -1;
         }
-        if (p.ready || s == null || stages == 1) {
+        if (p.ready || s == null) {
             return stages - 1;
         }
         double frac = Math.min(0.999, p.progress / (s.growMinutes() * 60.0));
@@ -234,37 +269,26 @@ public final class GrowthService {
     public Component describe(Station st) {
         Plant p = st.plant;
         if (p == null) {
-            return Text.c("<gray>Empty Pot <dark_gray>- <white>Right-click with Seeds to plant");
+            return Text.c("<gray>Empty pot");
         }
         Strain s = plugin.strains().get(p.strain);
         String name = s == null ? p.strain : s.name();
         if (p.dead) {
-            return Text.c("<red>" + name + " (Dead) <dark_gray>- <gray>Sneak + Right-click to clear");
+            return Text.c("<dark_gray>" + name + " - withered <gray>(sneak + click to clear)");
         }
-        int stages = Math.max(1, plugin.getConfig().getInt("growth.stages", 5));
+        int stages = plugin.getConfig().getInt("growth.stages", 5);
         int stage = stageOf(p, s);
-        double wetAbove = plugin.getConfig().getDouble("soil.wet-above", 60);
-        double okAbove = plugin.getConfig().getDouble("soil.ok-above", 25);
-        String waterTag = p.water > wetAbove ? "<aqua>Water " + (int) p.water + "% (Wet)"
-                : (p.water > okAbove ? "<green>Water " + (int) p.water + "% (OK)"
-                : "<red>Water " + (int) p.water + "% (Dry!)");
-        String healthCol = p.health >= 60 ? "<green>" : (p.health >= 30 ? "<yellow>" : "<red>");
-
         StringBuilder sb = new StringBuilder();
         sb.append("<green>").append(name);
-        if (p.ready) {
-            sb.append(" <dark_gray>| <gold><bold>READY!</bold> <gray>(Right-click to harvest)");
-        } else {
-            sb.append(" <dark_gray>| <white>Stage ").append(stage + 1).append("/").append(stages)
-                    .append(" (").append((int) (growthFraction(p, s) * 100)).append("%)");
-        }
-        sb.append(" <dark_gray>| ").append(waterTag);
-        sb.append(" <dark_gray>| ").append(healthCol).append("Health ").append((int) p.health).append("%");
+        sb.append(" <dark_gray>| <white>").append(p.ready ? "Ready to harvest" : "Stage " + (stage + 1) + "/" + stages
+                + " (" + (int) (growthFraction(p, s) * 100) + "%)");
+        sb.append(" <dark_gray>| <aqua>Water ").append((int) p.water).append("%");
+        sb.append(" <dark_gray>| <red>Health ").append((int) p.health).append("%");
         if (p.infested) {
-            sb.append(" <dark_gray>| <red>Pests! Use Pesticide");
+            sb.append(" <dark_gray>| <dark_red>Pests!");
         }
         if (s != null && s.requiresOptimal() && !plugin.stations().inTent(st)) {
-            sb.append(" <dark_gray>| <yellow>Needs Grow Tent");
+            sb.append(" <dark_gray>| <yellow>Needs a grow tent");
         }
         if (p.fertilizer != null) {
             sb.append(" <dark_gray>| <gold>Fertilized");
@@ -289,15 +313,16 @@ public final class GrowthService {
                 continue;
             }
             Plant p = st.plant;
-            Location top = loc.clone().add(0.5, 0.7, 0.5);
+            Strain s = plugin.strains().get(p.strain);
+            double scale = plugin.displays().plantScale(p, stageOf(p, s));
+            Location mid = loc.clone().add(0.5, 0.33 + scale * 0.55, 0.5);
             if (p.infested) {
-                w.spawnParticle(Particle.SMOKE, top, 4, 0.2, 0.2, 0.2, 0.01);
+                w.spawnParticle(Particle.SMOKE, mid, 4, 0.25, Math.max(0.2, scale * 0.2), 0.25, 0.01);
             }
-            if (p.ready) {
-                Strain s = plugin.strains().get(p.strain);
-                if (s != null) {
-                    w.spawnParticle(Particle.DUST, top.clone().add(0, 0.3, 0), 3, 0.25, 0.3, 0.25, 0.0, new Particle.DustOptions(s.color(), 1.2f));
-                }
+            if (p.ready && s != null) {
+                Location canopy = loc.clone().add(0.5, 0.33 + scale * 0.78, 0.5);
+                w.spawnParticle(Particle.DUST, canopy, 4, 0.35, Math.max(0.25, scale * 0.18), 0.35, 0.0,
+                        new Particle.DustOptions(s.color(), 1.2f));
             }
         }
     }

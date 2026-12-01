@@ -1,95 +1,98 @@
 # Logical item keys used by GrowOps.
-# Easy texture setup:
-#   - 'itemsadder': ItemsAdder id (namespace:id). Set to "" to use the vanilla 'material' instead.
-#   - 'material': Vanilla Minecraft item used if ItemsAdder is missing or 'itemsadder' is empty.
-#   - 'base': Shares behavior with the base item while giving each strain its own texture.
+# 'itemsadder' = the ItemsAdder id (namespace:id). If ItemsAdder is missing or the id does not exist,
+# the plugin falls back to 'material' with the name and lore below.
+# 'base' marks a visual variant (per-strain model) of another item. Change any 'itemsadder' value
+# to point at your own ItemsAdder items.
 items:
   pot:
     itemsadder: "growops:pot"
     material: FLOWER_POT
     name: "<green>Grow Pot"
     lore:
-      - "<gray>Place it, then right-click with seeds to plant."
+      - "<gray>Place it, then plant a seed."
   tent:
     itemsadder: "growops:tent"
     material: GREEN_STAINED_GLASS
     name: "<green>Grow Tent"
     lore:
-      - "<gray>Boosts growth & quality for nearby pots."
+      - "<gray>Pots nearby grow in optimal conditions."
   waterer:
     itemsadder: "growops:waterer"
     material: CAULDRON
     name: "<aqua>Auto-Waterer"
     lore:
-      - "<gray>Auto-waters nearby pots."
-      - "<gray>Right-click with a water bucket to fill."
+      - "<gray>Waters pots around it."
+      - "<gray>Fill it with water buckets."
   processing_table:
     itemsadder: "growops:processing_table"
     material: SMITHING_TABLE
     name: "<gold>Processing Table"
     lore:
-      - "<gray>Right-click to bag, grind, or roll."
+      - "<gray>Bag, grind and roll."
   press:
     itemsadder: "growops:press"
     material: STONECUTTER
     name: "<gray>Weed Press"
     lore:
-      - "<gray>Right-click with ground weed to press bricks."
+      - "<gray>Presses ground weed into bricks."
   lockup:
     itemsadder: "growops:lockup"
     material: BARREL
     name: "<dark_gray>Secret Lockup"
     lore:
-      - "<gray>Secret storage. Sneak + right-click to open."
+      - "<gray>Sneak + right-click to open."
   watering_can:
     itemsadder: "growops:watering_can"
     material: BUCKET
     name: "<aqua>Watering Can"
     lore:
-      - "<gray>Right-click a pot to water."
       - "<gray>Right-click water to refill."
   fertilizer_yield:
     itemsadder: "growops:fertilizer_yield"
     material: BONE_MEAL
     name: "<yellow>Yield Fertilizer"
     lore:
-      - "<gray>Use on a young plant (<30%) for more buds."
+      - "<gray>Apply early. More buds."
   fertilizer_speed:
     itemsadder: "growops:fertilizer_speed"
     material: BONE_MEAL
     name: "<aqua>Speed Fertilizer"
     lore:
-      - "<gray>Use on a young plant (<30%) to grow faster."
+      - "<gray>Apply early. Faster growth."
   fertilizer_resist:
     itemsadder: "growops:fertilizer_resist"
     material: BONE_MEAL
     name: "<green>Resist Fertilizer"
     lore:
-      - "<gray>Use on a young plant (<30%) for fewer pests."
+      - "<gray>Apply early. Fewer pests."
   pesticide:
     itemsadder: "growops:pesticide"
     material: POTION
     name: "<red>Pesticide Spray"
     lore:
-      - "<gray>Right-click an infested plant to cure pests."
+      - "<gray>Cures an infestation."
   rolling_paper:
     itemsadder: "growops:rolling_paper"
-    material: FEATHER
+    material: PAPER
     name: "<white>Rolling Paper"
+  joint_box:
+    itemsadder: "growops:joint_box"
+    material: CHEST
+    name: "<gold>Joint Box"
     lore:
-      - "<gray>Used at a Processing Table to roll joints."
+      - "<gray>Holds up to 64 joints."
+      - "<gray>Right-click to open."
+      - "<gray>Sneak + right-click to take one out."
   lighter:
     itemsadder: "growops:lighter"
     material: FLINT
     name: "<red>Lighter"
     lore:
-      - "<gray>Keep in inventory and right-click a joint."
+      - "<gray>Needed to light a joint."
   bag_empty:
     itemsadder: "growops:bag_empty"
-    material: RABBIT_HIDE
+    material: PAPER
     name: "<white>Empty Bag"
-    lore:
-      - "<gray>Used at a Processing Table to bag buds."
   bud:
     itemsadder: "growops:bud"
     material: GREEN_DYE
@@ -114,12 +117,36 @@ items:
     itemsadder: "growops:brick"
     material: MOSS_BLOCK
     name: "<dark_green>Weed Brick"
+  plant_dead:
+    itemsadder: "growops:plant_dead"
+    material: DEAD_BUSH
+    name: "<dark_gray>Withered Plant"
+  plant_stage_0:
+    itemsadder: "growops:plant_stage_0"
+    material: WHEAT_SEEDS
+    name: "<green>Seedling"
+  plant_stage_1:
+    itemsadder: "growops:plant_stage_1"
+    material: SHORT_GRASS
+    name: "<green>Sprout"
+  plant_stage_2:
+    itemsadder: "growops:plant_stage_2"
+    material: FERN
+    name: "<green>Young Plant"
+  plant_stage_3:
+    itemsadder: "growops:plant_stage_3"
+    material: LARGE_FERN
+    name: "<green>Growing Plant"
+  plant_stage_4:
+    itemsadder: "growops:plant_stage_4"
+    material: SWEET_BERRY_BUSH
+    name: "<green>Flowering Plant"
   seed_blue_dream:
     itemsadder: "growops:seed_blue_dream"
     material: WHEAT_SEEDS
     name: "<white>Blue Dream Seeds"
     lore:
-      - "<gray>Right-click a Grow Pot to plant."
+      - "<gray>Plant in a grow pot."
   bud_blue_dream:
     itemsadder: "growops:bud_blue_dream"
     material: GREEN_DYE
@@ -150,12 +177,37 @@ items:
     material: MOSS_BLOCK
     name: "<dark_green>Weed Brick"
     base: brick
+  plant_blue_dream_stage_0:
+    itemsadder: "growops:plant_blue_dream_stage_0"
+    material: WHEAT_SEEDS
+    name: "<green>Blue Dream Seedling"
+    base: plant_stage_0
+  plant_blue_dream_stage_1:
+    itemsadder: "growops:plant_blue_dream_stage_1"
+    material: SHORT_GRASS
+    name: "<green>Blue Dream Sprout"
+    base: plant_stage_1
+  plant_blue_dream_stage_2:
+    itemsadder: "growops:plant_blue_dream_stage_2"
+    material: FERN
+    name: "<green>Blue Dream Young Plant"
+    base: plant_stage_2
+  plant_blue_dream_stage_3:
+    itemsadder: "growops:plant_blue_dream_stage_3"
+    material: LARGE_FERN
+    name: "<green>Blue Dream Growing Plant"
+    base: plant_stage_3
+  plant_blue_dream_stage_4:
+    itemsadder: "growops:plant_blue_dream_stage_4"
+    material: SWEET_BERRY_BUSH
+    name: "<green>Blue Dream Flowering Plant"
+    base: plant_stage_4
   seed_bubba_kush:
     itemsadder: "growops:seed_bubba_kush"
     material: WHEAT_SEEDS
     name: "<white>Bubba Kush Seeds"
     lore:
-      - "<gray>Right-click a Grow Pot to plant."
+      - "<gray>Plant in a grow pot."
   bud_bubba_kush:
     itemsadder: "growops:bud_bubba_kush"
     material: GREEN_DYE
@@ -186,12 +238,37 @@ items:
     material: MOSS_BLOCK
     name: "<dark_green>Weed Brick"
     base: brick
+  plant_bubba_kush_stage_0:
+    itemsadder: "growops:plant_bubba_kush_stage_0"
+    material: WHEAT_SEEDS
+    name: "<green>Bubba Kush Seedling"
+    base: plant_stage_0
+  plant_bubba_kush_stage_1:
+    itemsadder: "growops:plant_bubba_kush_stage_1"
+    material: SHORT_GRASS
+    name: "<green>Bubba Kush Sprout"
+    base: plant_stage_1
+  plant_bubba_kush_stage_2:
+    itemsadder: "growops:plant_bubba_kush_stage_2"
+    material: FERN
+    name: "<green>Bubba Kush Young Plant"
+    base: plant_stage_2
+  plant_bubba_kush_stage_3:
+    itemsadder: "growops:plant_bubba_kush_stage_3"
+    material: LARGE_FERN
+    name: "<green>Bubba Kush Growing Plant"
+    base: plant_stage_3
+  plant_bubba_kush_stage_4:
+    itemsadder: "growops:plant_bubba_kush_stage_4"
+    material: SWEET_BERRY_BUSH
+    name: "<green>Bubba Kush Flowering Plant"
+    base: plant_stage_4
   seed_super_lemon_haze:
     itemsadder: "growops:seed_super_lemon_haze"
     material: WHEAT_SEEDS
     name: "<white>Super Lemon Haze Seeds"
     lore:
-      - "<gray>Right-click a Grow Pot to plant."
+      - "<gray>Plant in a grow pot."
   bud_super_lemon_haze:
     itemsadder: "growops:bud_super_lemon_haze"
     material: GREEN_DYE
@@ -222,12 +299,37 @@ items:
     material: MOSS_BLOCK
     name: "<dark_green>Weed Brick"
     base: brick
+  plant_super_lemon_haze_stage_0:
+    itemsadder: "growops:plant_super_lemon_haze_stage_0"
+    material: WHEAT_SEEDS
+    name: "<green>Super Lemon Haze Seedling"
+    base: plant_stage_0
+  plant_super_lemon_haze_stage_1:
+    itemsadder: "growops:plant_super_lemon_haze_stage_1"
+    material: SHORT_GRASS
+    name: "<green>Super Lemon Haze Sprout"
+    base: plant_stage_1
+  plant_super_lemon_haze_stage_2:
+    itemsadder: "growops:plant_super_lemon_haze_stage_2"
+    material: FERN
+    name: "<green>Super Lemon Haze Young Plant"
+    base: plant_stage_2
+  plant_super_lemon_haze_stage_3:
+    itemsadder: "growops:plant_super_lemon_haze_stage_3"
+    material: LARGE_FERN
+    name: "<green>Super Lemon Haze Growing Plant"
+    base: plant_stage_3
+  plant_super_lemon_haze_stage_4:
+    itemsadder: "growops:plant_super_lemon_haze_stage_4"
+    material: SWEET_BERRY_BUSH
+    name: "<green>Super Lemon Haze Flowering Plant"
+    base: plant_stage_4
   seed_azure_haze:
     itemsadder: "growops:seed_azure_haze"
     material: WHEAT_SEEDS
     name: "<white>Azure Haze Seeds"
     lore:
-      - "<gray>Right-click a Grow Pot to plant."
+      - "<gray>Plant in a grow pot."
   bud_azure_haze:
     itemsadder: "growops:bud_azure_haze"
     material: GREEN_DYE
@@ -258,12 +360,37 @@ items:
     material: MOSS_BLOCK
     name: "<dark_green>Weed Brick"
     base: brick
+  plant_azure_haze_stage_0:
+    itemsadder: "growops:plant_azure_haze_stage_0"
+    material: WHEAT_SEEDS
+    name: "<green>Azure Haze Seedling"
+    base: plant_stage_0
+  plant_azure_haze_stage_1:
+    itemsadder: "growops:plant_azure_haze_stage_1"
+    material: SHORT_GRASS
+    name: "<green>Azure Haze Sprout"
+    base: plant_stage_1
+  plant_azure_haze_stage_2:
+    itemsadder: "growops:plant_azure_haze_stage_2"
+    material: FERN
+    name: "<green>Azure Haze Young Plant"
+    base: plant_stage_2
+  plant_azure_haze_stage_3:
+    itemsadder: "growops:plant_azure_haze_stage_3"
+    material: LARGE_FERN
+    name: "<green>Azure Haze Growing Plant"
+    base: plant_stage_3
+  plant_azure_haze_stage_4:
+    itemsadder: "growops:plant_azure_haze_stage_4"
+    material: SWEET_BERRY_BUSH
+    name: "<green>Azure Haze Flowering Plant"
+    base: plant_stage_4
   seed_whitethorn_rose:
     itemsadder: "growops:seed_whitethorn_rose"
     material: WHEAT_SEEDS
     name: "<white>Whitethorn Rose Seeds"
     lore:
-      - "<gray>Right-click a Grow Pot to plant."
+      - "<gray>Plant in a grow pot."
   bud_whitethorn_rose:
     itemsadder: "growops:bud_whitethorn_rose"
     material: GREEN_DYE
@@ -294,12 +421,37 @@ items:
     material: MOSS_BLOCK
     name: "<dark_green>Weed Brick"
     base: brick
+  plant_whitethorn_rose_stage_0:
+    itemsadder: "growops:plant_whitethorn_rose_stage_0"
+    material: WHEAT_SEEDS
+    name: "<green>Whitethorn Rose Seedling"
+    base: plant_stage_0
+  plant_whitethorn_rose_stage_1:
+    itemsadder: "growops:plant_whitethorn_rose_stage_1"
+    material: SHORT_GRASS
+    name: "<green>Whitethorn Rose Sprout"
+    base: plant_stage_1
+  plant_whitethorn_rose_stage_2:
+    itemsadder: "growops:plant_whitethorn_rose_stage_2"
+    material: FERN
+    name: "<green>Whitethorn Rose Young Plant"
+    base: plant_stage_2
+  plant_whitethorn_rose_stage_3:
+    itemsadder: "growops:plant_whitethorn_rose_stage_3"
+    material: LARGE_FERN
+    name: "<green>Whitethorn Rose Growing Plant"
+    base: plant_stage_3
+  plant_whitethorn_rose_stage_4:
+    itemsadder: "growops:plant_whitethorn_rose_stage_4"
+    material: SWEET_BERRY_BUSH
+    name: "<green>Whitethorn Rose Flowering Plant"
+    base: plant_stage_4
   seed_og_kush:
     itemsadder: "growops:seed_og_kush"
     material: WHEAT_SEEDS
     name: "<white>OG Kush Seeds"
     lore:
-      - "<gray>Right-click a Grow Pot to plant."
+      - "<gray>Plant in a grow pot."
   bud_og_kush:
     itemsadder: "growops:bud_og_kush"
     material: GREEN_DYE
@@ -330,12 +482,37 @@ items:
     material: MOSS_BLOCK
     name: "<dark_green>Weed Brick"
     base: brick
+  plant_og_kush_stage_0:
+    itemsadder: "growops:plant_og_kush_stage_0"
+    material: WHEAT_SEEDS
+    name: "<green>OG Kush Seedling"
+    base: plant_stage_0
+  plant_og_kush_stage_1:
+    itemsadder: "growops:plant_og_kush_stage_1"
+    material: SHORT_GRASS
+    name: "<green>OG Kush Sprout"
+    base: plant_stage_1
+  plant_og_kush_stage_2:
+    itemsadder: "growops:plant_og_kush_stage_2"
+    material: FERN
+    name: "<green>OG Kush Young Plant"
+    base: plant_stage_2
+  plant_og_kush_stage_3:
+    itemsadder: "growops:plant_og_kush_stage_3"
+    material: LARGE_FERN
+    name: "<green>OG Kush Growing Plant"
+    base: plant_stage_3
+  plant_og_kush_stage_4:
+    itemsadder: "growops:plant_og_kush_stage_4"
+    material: SWEET_BERRY_BUSH
+    name: "<green>OG Kush Flowering Plant"
+    base: plant_stage_4
   seed_panama_red:
     itemsadder: "growops:seed_panama_red"
     material: WHEAT_SEEDS
     name: "<white>Panama Red Seeds"
     lore:
-      - "<gray>Right-click a Grow Pot to plant."
+      - "<gray>Plant in a grow pot."
   bud_panama_red:
     itemsadder: "growops:bud_panama_red"
     material: GREEN_DYE
@@ -366,12 +543,37 @@ items:
     material: MOSS_BLOCK
     name: "<dark_green>Weed Brick"
     base: brick
+  plant_panama_red_stage_0:
+    itemsadder: "growops:plant_panama_red_stage_0"
+    material: WHEAT_SEEDS
+    name: "<green>Panama Red Seedling"
+    base: plant_stage_0
+  plant_panama_red_stage_1:
+    itemsadder: "growops:plant_panama_red_stage_1"
+    material: SHORT_GRASS
+    name: "<green>Panama Red Sprout"
+    base: plant_stage_1
+  plant_panama_red_stage_2:
+    itemsadder: "growops:plant_panama_red_stage_2"
+    material: FERN
+    name: "<green>Panama Red Young Plant"
+    base: plant_stage_2
+  plant_panama_red_stage_3:
+    itemsadder: "growops:plant_panama_red_stage_3"
+    material: LARGE_FERN
+    name: "<green>Panama Red Growing Plant"
+    base: plant_stage_3
+  plant_panama_red_stage_4:
+    itemsadder: "growops:plant_panama_red_stage_4"
+    material: SWEET_BERRY_BUSH
+    name: "<green>Panama Red Flowering Plant"
+    base: plant_stage_4
   seed_purple_haze:
     itemsadder: "growops:seed_purple_haze"
     material: WHEAT_SEEDS
     name: "<white>Purple Haze Seeds"
     lore:
-      - "<gray>Right-click a Grow Pot to plant."
+      - "<gray>Plant in a grow pot."
   bud_purple_haze:
     itemsadder: "growops:bud_purple_haze"
     material: GREEN_DYE
@@ -402,12 +604,37 @@ items:
     material: MOSS_BLOCK
     name: "<dark_green>Weed Brick"
     base: brick
+  plant_purple_haze_stage_0:
+    itemsadder: "growops:plant_purple_haze_stage_0"
+    material: WHEAT_SEEDS
+    name: "<green>Purple Haze Seedling"
+    base: plant_stage_0
+  plant_purple_haze_stage_1:
+    itemsadder: "growops:plant_purple_haze_stage_1"
+    material: SHORT_GRASS
+    name: "<green>Purple Haze Sprout"
+    base: plant_stage_1
+  plant_purple_haze_stage_2:
+    itemsadder: "growops:plant_purple_haze_stage_2"
+    material: FERN
+    name: "<green>Purple Haze Young Plant"
+    base: plant_stage_2
+  plant_purple_haze_stage_3:
+    itemsadder: "growops:plant_purple_haze_stage_3"
+    material: LARGE_FERN
+    name: "<green>Purple Haze Growing Plant"
+    base: plant_stage_3
+  plant_purple_haze_stage_4:
+    itemsadder: "growops:plant_purple_haze_stage_4"
+    material: SWEET_BERRY_BUSH
+    name: "<green>Purple Haze Flowering Plant"
+    base: plant_stage_4
   seed_ghost_train_haze:
     itemsadder: "growops:seed_ghost_train_haze"
     material: WHEAT_SEEDS
     name: "<white>Ghost Train Haze Seeds"
     lore:
-      - "<gray>Right-click a Grow Pot to plant."
+      - "<gray>Plant in a grow pot."
   bud_ghost_train_haze:
     itemsadder: "growops:bud_ghost_train_haze"
     material: GREEN_DYE
@@ -438,12 +665,37 @@ items:
     material: MOSS_BLOCK
     name: "<dark_green>Weed Brick"
     base: brick
+  plant_ghost_train_haze_stage_0:
+    itemsadder: "growops:plant_ghost_train_haze_stage_0"
+    material: WHEAT_SEEDS
+    name: "<green>Ghost Train Haze Seedling"
+    base: plant_stage_0
+  plant_ghost_train_haze_stage_1:
+    itemsadder: "growops:plant_ghost_train_haze_stage_1"
+    material: SHORT_GRASS
+    name: "<green>Ghost Train Haze Sprout"
+    base: plant_stage_1
+  plant_ghost_train_haze_stage_2:
+    itemsadder: "growops:plant_ghost_train_haze_stage_2"
+    material: FERN
+    name: "<green>Ghost Train Haze Young Plant"
+    base: plant_stage_2
+  plant_ghost_train_haze_stage_3:
+    itemsadder: "growops:plant_ghost_train_haze_stage_3"
+    material: LARGE_FERN
+    name: "<green>Ghost Train Haze Growing Plant"
+    base: plant_stage_3
+  plant_ghost_train_haze_stage_4:
+    itemsadder: "growops:plant_ghost_train_haze_stage_4"
+    material: SWEET_BERRY_BUSH
+    name: "<green>Ghost Train Haze Flowering Plant"
+    base: plant_stage_4
   seed_pineapple_express:
     itemsadder: "growops:seed_pineapple_express"
     material: WHEAT_SEEDS
     name: "<white>Pineapple Express Seeds"
     lore:
-      - "<gray>Right-click a Grow Pot to plant."
+      - "<gray>Plant in a grow pot."
   bud_pineapple_express:
     itemsadder: "growops:bud_pineapple_express"
     material: GREEN_DYE
@@ -474,3 +726,28 @@ items:
     material: MOSS_BLOCK
     name: "<dark_green>Weed Brick"
     base: brick
+  plant_pineapple_express_stage_0:
+    itemsadder: "growops:plant_pineapple_express_stage_0"
+    material: WHEAT_SEEDS
+    name: "<green>Pineapple Express Seedling"
+    base: plant_stage_0
+  plant_pineapple_express_stage_1:
+    itemsadder: "growops:plant_pineapple_express_stage_1"
+    material: SHORT_GRASS
+    name: "<green>Pineapple Express Sprout"
+    base: plant_stage_1
+  plant_pineapple_express_stage_2:
+    itemsadder: "growops:plant_pineapple_express_stage_2"
+    material: FERN
+    name: "<green>Pineapple Express Young Plant"
+    base: plant_stage_2
+  plant_pineapple_express_stage_3:
+    itemsadder: "growops:plant_pineapple_express_stage_3"
+    material: LARGE_FERN
+    name: "<green>Pineapple Express Growing Plant"
+    base: plant_stage_3
+  plant_pineapple_express_stage_4:
+    itemsadder: "growops:plant_pineapple_express_stage_4"
+    material: SWEET_BERRY_BUSH
+    name: "<green>Pineapple Express Flowering Plant"
+    base: plant_stage_4

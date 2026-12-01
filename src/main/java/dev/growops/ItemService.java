@@ -81,9 +81,9 @@ public final class ItemService {
                 if (s == null) {
                     continue;
                 }
-                Material m = Material.matchMaterial(s.getString("material", "CLAY_BALL"));
+                Material m = Material.matchMaterial(s.getString("material", "PAPER"));
                 if (m == null) {
-                    m = Material.CLAY_BALL;
+                    m = Material.PAPER;
                 }
                 defs.put(key, new ItemDef(key, s.getString("itemsadder", ""), m, s.getString("name", key), s.getStringList("lore"), s.getString("base")));
             }
@@ -144,10 +144,7 @@ public final class ItemService {
         }
         if (it == null) {
             it = new ItemStack(d.material());
-        }
-        it.setAmount(Math.max(1, amount));
-        ItemMeta m = it.getItemMeta();
-        if (m != null) {
+            ItemMeta m = it.getItemMeta();
             m.displayName(Text.c(d.name()));
             if (!d.lore().isEmpty()) {
                 List<Component> lore = new ArrayList<>();
@@ -156,9 +153,12 @@ public final class ItemService {
                 }
                 m.lore(lore);
             }
-            m.getPersistentDataContainer().set(keyItem, PersistentDataType.STRING, logicalKey);
             it.setItemMeta(m);
         }
+        it.setAmount(Math.max(1, amount));
+        ItemMeta m = it.getItemMeta();
+        m.getPersistentDataContainer().set(keyItem, PersistentDataType.STRING, logicalKey);
+        it.setItemMeta(m);
         if (logicalKey.equals("watering_can")) {
             setWater(it, plugin.getConfig().getInt("watering-can.capacity", 10));
         }
@@ -190,6 +190,18 @@ public final class ItemService {
 
     public boolean is(ItemStack it, String key) {
         return key.equals(idOf(it));
+    }
+
+    /** True when the ItemStack was resolved from ItemsAdder (so custom 3D models apply). */
+    public boolean isCustom(ItemStack it) {
+        if (!iaPresent || it == null || it.getType().isAir()) {
+            return false;
+        }
+        try {
+            return iaByItemStack.invoke(null, it) != null;
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 
     /** Product item (bud, bag, ground, joint, brick) that remembers strain and quality. */

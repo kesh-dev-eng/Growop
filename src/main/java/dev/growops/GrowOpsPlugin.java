@@ -17,6 +17,7 @@ public final class GrowOpsPlugin extends JavaPlugin {
     private OpManager ops;
     private Hud hud;
     private Smoking smoking;
+    private JointBox jointBox;
 
     @Override
     public void onEnable() {
@@ -25,6 +26,7 @@ public final class GrowOpsPlugin extends JavaPlugin {
         saveResourceIfMissing("items.yml");
 
         strains = new StrainRegistry(this);
+        strains.load();
         items = new ItemService(this);
         stations = new StationManager(this);
         displays = new DisplayService(this);
@@ -34,23 +36,26 @@ public final class GrowOpsPlugin extends JavaPlugin {
         ops = new OpManager(this);
         hud = new Hud(this);
         smoking = new Smoking(this);
+        jointBox = new JointBox(this);
 
-        // Load everything immediately so pots, stations, lockups, and doors are protected from tick 0.
-        strains.load();
+        // Load saved stations, ops, and item definitions right away so blocks stay protected
+        // and functional immediately on server start (even while ItemsAdder is still loading).
         items.load();
         stations.load();
         ops.load();
+        dataLoaded = true;
 
         var pm = getServer().getPluginManager();
         if (pm.getPlugin("ItemsAdder") != null) {
             pm.registerEvents(new IaLoadListener(this), this);
         }
+        Bukkit.getScheduler().runTask(this, this::startup);
 
         pm.registerEvents(new StationListener(this), this);
         pm.registerEvents(minigames, this);
         pm.registerEvents(processing, this);
         pm.registerEvents(hud, this);
-        pm.registerEvents(smoking, this);
+        pm.registerEvents(jointBox, this);
         pm.registerEvents(new LockupListener(this), this);
 
         GrowOpsCommand cmd = new GrowOpsCommand(this);
@@ -59,30 +64,47 @@ public final class GrowOpsPlugin extends JavaPlugin {
             pc.setExecutor(cmd);
             pc.setTabCompleter(cmd);
         }
+    }
+
+    private boolean dataLoaded;
+    private boolean started;
+
+    /** Starts display syncing, growth ticks, HUD, and periodic saves. */
+    void startup() {
+        if (started) {
+            return;
+        }
+        started = true;
+        items.load();
+        displays.refreshAll();
 
         long tickSeconds = Math.max(1, getConfig().getLong("growth.tick-seconds", 10));
-        Bukkit.getScheduler().runTask(this, () -> {
-            growth.tick();
-            displays.refreshAll();
-        });
         Bukkit.getScheduler().runTaskTimer(this, growth::tick, 20L * tickSeconds, 20L * tickSeconds);
         Bukkit.getScheduler().runTaskTimer(this, growth::particles, 20L, 20L);
         Bukkit.getScheduler().runTaskTimer(this, hud::tick, 10L, 10L);
         long save = Math.max(1, getConfig().getLong("save-interval-minutes", 5)) * 60L * 20L;
         Bukkit.getScheduler().runTaskTimer(this, this::saveAll, save, save);
+        growth.tick();
     }
 
-    /** Re-binds ItemsAdder custom stacks once ItemsAdder finishes loading or reloading. */
+    /** Called when ItemsAdder finishes loading or reloading its custom items. */
     void onItemsAdderLoaded() {
         items.load();
+        if (started) {
+            displays.removeAll();
+            displays.refreshAll();
+        } else {
+            startup();
+        }
     }
 
     @Override
     public void onDisable() {
         minigames.closeAll();
-        stations.closeAll();
         ops.closeAll();
-        saveAll();
+        if (dataLoaded) {
+            saveAll();
+        }
         displays.removeAll();
     }
 
@@ -95,6 +117,7 @@ public final class GrowOpsPlugin extends JavaPlugin {
         reloadConfig();
         strains.load();
         items.load();
+        displays.removeAll();
         displays.refreshAll();
     }
 
@@ -114,4 +137,5 @@ public final class GrowOpsPlugin extends JavaPlugin {
     public OpManager ops() { return ops; }
     public Hud hud() { return hud; }
     public Smoking smoking() { return smoking; }
+    public JointBox jointBox() { return jointBox; }
 }

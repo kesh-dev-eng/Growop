@@ -37,7 +37,7 @@ public final class StrainRegistry {
                 color = Color.fromRGB(Integer.parseInt(s.getString("color", "4CAF50").replace("#", ""), 16));
             } catch (NumberFormatException ignored) {
             }
-            List<String> stageBlocks = new ArrayList<>(s.getStringList("stage-blocks"));
+            List<String> stageItems = new ArrayList<>(s.getStringList("stage-items"));
             map.put(id, new Strain(
                     id,
                     s.getString("name", id),
@@ -53,7 +53,7 @@ public final class StrainRegistry {
                     Math.max(1, s.getInt("decay-minutes", 30)),
                     s.getBoolean("requires-optimal", false),
                     s.getInt("base-quality", 50),
-                    stageBlocks,
+                    stageItems,
                     new ArrayList<>(s.getStringList("effects"))));
         }
         plugin.getLogger().info("Loaded " + map.size() + " strains.");

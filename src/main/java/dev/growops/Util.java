@@ -10,20 +10,12 @@ public final class Util {
     }
 
     public static void give(Player p, ItemStack it) {
-        if (it == null || it.getType().isAir() || it.getAmount() <= 0) {
+        if (it == null) {
             return;
         }
-        int max = Math.max(1, it.getMaxStackSize());
-        int rem = it.getAmount();
-        while (rem > 0) {
-            int n = Math.min(max, rem);
-            ItemStack part = it.clone();
-            part.setAmount(n);
-            rem -= n;
-            Map<Integer, ItemStack> left = p.getInventory().addItem(part);
-            for (ItemStack l : left.values()) {
-                p.getWorld().dropItemNaturally(p.getLocation(), l);
-            }
+        Map<Integer, ItemStack> left = p.getInventory().addItem(it);
+        for (ItemStack l : left.values()) {
+            p.getWorld().dropItemNaturally(p.getLocation(), l);
         }
     }
 

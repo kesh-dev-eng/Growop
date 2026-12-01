@@ -85,7 +85,7 @@ public final class Processing implements Listener {
         }
         p.closeInventory();
         Bukkit.getScheduler().runTask(plugin, () -> {
-            if (!p.isOnline() || !plugin.stations().isLive(menu.station)) {
+            if (!plugin.stations().isLive(menu.station)) {
                 return;
             }
             switch (slot) {
@@ -205,16 +205,7 @@ public final class Processing implements Listener {
     }
 
     private static String label(String key) {
-        return switch (key) {
-            case "bud" -> "Bud";
-            case "bag_empty" -> "Empty Bag";
-            case "weed_bag" -> "Bagged Weed";
-            case "ground" -> "Ground Weed";
-            case "rolling_paper" -> "Rolling Paper";
-            case "joint" -> "Joint";
-            case "brick" -> "Weed Brick";
-            default -> key.replace('_', ' ');
-        };
+        return key.replace('_', ' ');
     }
 
     private static ItemStack icon(Material m, String name, List<String> lore) {

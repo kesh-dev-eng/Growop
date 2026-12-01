@@ -6,22 +6,21 @@ growth:
   tick-seconds: 10
   # Time that passed while the server was off is applied to plants, capped at this per restart.
   max-catchup-minutes: 30
-  # Number of visual stages: seedling ... ready. Must match plant.stage-blocks length.
+  # Number of visual stages: seed ... ready. Must match plant.scales length.
   stages: 5
 
 plant:
-  # Vanilla Minecraft potted saplings/plants shown inside the pot for each growth stage.
-  stage-blocks:
-    - POTTED_OAK_SAPLING
-    - POTTED_SPRUCE_SAPLING
-    - POTTED_FERN
-    - POTTED_AZALEA_BUSH
-    - POTTED_FLOWERING_AZALEA_BUSH
-  dead-block: POTTED_DEAD_BUSH
+  # Plant height in blocks for each growth stage. The last one is the flowering plant: 4 blocks tall.
+  scales: [0.65, 1.3, 2.1, 3.0, 4.0]
+  # Width of the plant model compared to its height.
+  width-ratio: 0.65
   dehydrate-damage-per-minute: 4
   regen-per-minute: 2
 
 soil:
+  wet: MUD
+  ok: DIRT
+  dry: COARSE_DIRT
   wet-above: 60
   ok-above: 25
 
@@ -104,8 +103,11 @@ joint:
     NAUSEA: 20
     HEALTH_BOOST: 120
 
+joint-box:
+  capacity: 64   # joints one box can hold
+
 hud:
-  default-enabled: true
+  default-enabled: false
 
 # If a player scores below this in a mini-game that can fail, nothing is consumed.
 minigame-fail-threshold: 0.2
