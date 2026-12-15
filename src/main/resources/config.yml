@@ -6,14 +6,14 @@ growth:
   tick-seconds: 10
   # Time that passed while the server was off is applied to plants, capped at this per restart.
   max-catchup-minutes: 30
-  # Number of visual stages: seed ... ready. Must match plant.scales length.
-  stages: 5
+  # Number of visual stages: seedling ... flowering. Must match plant.scales length.
+  stages: 4
 
 plant:
-  # Plant height in blocks for each growth stage. The last one is the flowering plant: 4 blocks tall.
-  scales: [0.65, 1.3, 2.1, 3.0, 4.0]
-  # Width of the plant model compared to its height.
-  width-ratio: 0.65
+  # Scale multiplier per growth stage (models themselves grow from ~0.23 to ~1.78 blocks, so 1.4 = ~2.5 blocks tall).
+  scales: [1.0, 1.1, 1.25, 1.4]
+  # Width of the plant model compared to its height (1.0 keeps Blockbench proportions).
+  width-ratio: 1.0
   dehydrate-damage-per-minute: 4
   regen-per-minute: 2
 

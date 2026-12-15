@@ -29,8 +29,8 @@ import java.util.UUID;
 
 /**
  * Renders each planted pot with display entities: a soil block that changes colour as it dries
- * and a 3D plant item display (or two crossed displays in vanilla fallback mode), scaled up with
- * every growth stage up to 4 blocks tall.
+ * and a 3D plant item display (or two crossed displays in vanilla fallback mode), scaled across
+ * 4 growth stages from seedling to flowering.
  * Entities are non-persistent and tagged with PDC so any crash leftovers are automatically purged.
  */
 public final class DisplayService {
@@ -56,6 +56,9 @@ public final class DisplayService {
             return false;
         }
     }
+
+    private static final double[] MODEL_HEIGHTS = {0.23, 0.75, 1.26, 1.78};
+    private static final double DEAD_MODEL_HEIGHT = 0.75;
 
     private final GrowOpsPlugin plugin;
     private final NamespacedKey keyStation;
@@ -205,14 +208,7 @@ public final class DisplayService {
         Strain strain = plugin.strains().get(p.strain);
 
         int stage = plugin.growth().stageOf(p, strain);
-        String key;
-        if (p.dead) {
-            key = "plant_dead";
-        } else if (strain != null && strain.stageItems().size() > stage && stage >= 0) {
-            key = strain.stageItems().get(stage);
-        } else {
-            key = "plant_stage_" + Math.max(0, stage);
-        }
+        String key = resolveModelKey(p, strain, stage);
         ItemStack stack = plugin.items().create(key, 1);
         if (stack == null) {
             stack = new ItemStack(Material.FERN);
@@ -239,10 +235,11 @@ public final class DisplayService {
             h.soil.setBlock(soil.createBlockData());
         }
 
-        // plant scale (4.0 blocks tall at max stage by default)
+        // plant scale & model height
         double scale = plantScale(p, stage);
+        double height = plantHeight(p, stage, custom3d);
         float s = (float) scale;
-        float ratio = (float) plugin.getConfig().getDouble("plant.width-ratio", 0.65);
+        float ratio = (float) plugin.getConfig().getDouble("plant.width-ratio", 1.0);
 
         int count = custom3d ? 1 : 2;
         float baseYaw = ((Math.floorMod(st.pos.x() * 73 + st.pos.z() * 137, 4)) * 90f)
@@ -259,6 +256,7 @@ public final class DisplayService {
             if (i < h.plants.size() && h.plants.get(i).isValid()) {
                 ItemDisplay id = h.plants.get(i);
                 id.setItemStack(fs);
+                id.setInterpolationDelay(0);
                 id.setTransformation(t);
             } else {
                 Location at = loc.clone().add(0.5, 0.33, 0.5);
@@ -281,8 +279,8 @@ public final class DisplayService {
         }
 
         // interaction hitbox capped under 1 block wide so neighboring pots remain clickable
-        float hw = (float) Math.max(0.55, Math.min(0.95, scale * ratio * 0.45));
-        float hh = (float) Math.max(0.6, scale);
+        float hw = (float) Math.max(0.55, Math.min(0.95, scale * ratio * 0.65));
+        float hh = (float) Math.max(0.5, height);
         if (h.hitbox != null && h.hitbox.isValid()) {
             h.hitbox.setInteractionWidth(hw);
             h.hitbox.setInteractionHeight(hh);
@@ -300,15 +298,54 @@ public final class DisplayService {
         }
     }
 
+    private String resolveModelKey(Plant p, Strain strain, int stage) {
+        if (p.dead) {
+            return "plant_dead";
+        }
+        int clamped = Math.max(0, stage);
+        if (strain != null && !strain.stageItems().isEmpty()) {
+            for (int i = Math.min(clamped, strain.stageItems().size() - 1); i >= 0; i--) {
+                String candidate = strain.stageItems().get(i);
+                if (plugin.items().exists(candidate)) {
+                    return candidate;
+                }
+            }
+        }
+        for (int i = clamped; i >= 0; i--) {
+            String candidate = "plant_stage_" + i;
+            if (plugin.items().exists(candidate)) {
+                return candidate;
+            }
+        }
+        return "plant_stage_0";
+    }
+
     public double plantScale(Plant p, int stage) {
         if (p.dead) {
-            return 0.9;
+            return 1.0;
         }
         List<Double> scales = plugin.getConfig().getDoubleList("plant.scales");
         if (scales.isEmpty()) {
-            return 0.65;
+            return 1.0;
         }
         return scales.get(Math.max(0, Math.min(scales.size() - 1, stage)));
+    }
+
+    /** Visual height in blocks of the rendered plant (accounts for the 4-stage Blockbench model heights). */
+    public double plantHeight(Plant p, int stage) {
+        return plantHeight(p, stage, plugin.items().isItemsAdderHooked());
+    }
+
+    public double plantHeight(Plant p, int stage, boolean custom3d) {
+        double scale = plantScale(p, stage);
+        if (!custom3d) {
+            return scale;
+        }
+        if (p.dead) {
+            return scale * DEAD_MODEL_HEIGHT;
+        }
+        int idx = Math.max(0, Math.min(MODEL_HEIGHTS.length - 1, stage));
+        return scale * MODEL_HEIGHTS[idx];
     }
 
     private void tag(Entity en, Station st) {

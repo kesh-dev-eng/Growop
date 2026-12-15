@@ -234,9 +234,17 @@ public final class GrowthService {
         return plugin.getConfig().getDouble("fertilizers." + key + "." + field, def);
     }
 
-    /** -1 for dead, 0 (seed) up to stages-1 (ready to harvest). */
+    public int stagesFor(Strain s) {
+        int cfgStages = Math.max(2, plugin.getConfig().getInt("growth.stages", 4));
+        if (s != null && !s.stageItems().isEmpty()) {
+            return Math.max(2, Math.min(cfgStages, s.stageItems().size()));
+        }
+        return cfgStages;
+    }
+
+    /** -1 for dead, 0 (seedling) up to stages-1 (ready to harvest). */
     public int stageOf(Plant p, Strain s) {
-        int stages = plugin.getConfig().getInt("growth.stages", 5);
+        int stages = stagesFor(s);
         if (p.dead) {
             return -1;
         }
@@ -276,7 +284,7 @@ public final class GrowthService {
         if (p.dead) {
             return Text.c("<dark_gray>" + name + " - withered <gray>(sneak + click to clear)");
         }
-        int stages = plugin.getConfig().getInt("growth.stages", 5);
+        int stages = stagesFor(s);
         int stage = stageOf(p, s);
         StringBuilder sb = new StringBuilder();
         sb.append("<green>").append(name);
@@ -314,14 +322,14 @@ public final class GrowthService {
             }
             Plant p = st.plant;
             Strain s = plugin.strains().get(p.strain);
-            double scale = plugin.displays().plantScale(p, stageOf(p, s));
-            Location mid = loc.clone().add(0.5, 0.33 + scale * 0.55, 0.5);
+            double height = plugin.displays().plantHeight(p, stageOf(p, s));
+            Location mid = loc.clone().add(0.5, 0.33 + height * 0.55, 0.5);
             if (p.infested) {
-                w.spawnParticle(Particle.SMOKE, mid, 4, 0.25, Math.max(0.2, scale * 0.2), 0.25, 0.01);
+                w.spawnParticle(Particle.SMOKE, mid, 4, 0.25, Math.max(0.2, height * 0.2), 0.25, 0.01);
             }
             if (p.ready && s != null) {
-                Location canopy = loc.clone().add(0.5, 0.33 + scale * 0.78, 0.5);
-                w.spawnParticle(Particle.DUST, canopy, 4, 0.35, Math.max(0.25, scale * 0.18), 0.35, 0.0,
+                Location canopy = loc.clone().add(0.5, 0.33 + height * 0.82, 0.5);
+                w.spawnParticle(Particle.DUST, canopy, 4, 0.35, Math.max(0.2, height * 0.16), 0.35, 0.0,
                         new Particle.DustOptions(s.color(), 1.2f));
             }
         }

@@ -12,8 +12,8 @@ Local: `gradle build` with Java 25.
 3. Replace the placeholder PNGs in `textures/item/` with your own art (same file names).
 4. Each plugin item maps to an ItemsAdder id in `plugins/GrowOps/items.yml` (`itemsadder: "growops:pot"`).
    Point any of them at your own ItemsAdder item. Without ItemsAdder, vanilla fallbacks are used.
-5. Plant stages use items `plant_stage_0..4` and `plant_dead`. Give a strain its own models with
-   `stage-items: [a, b, c, d, e]` in strains.yml (keys from items.yml).
+5. Plant stages use 4 levels (`plant_stage_0..3`) and `plant_dead`. Give a strain its own models with
+   `stage-items: [a, b, c, d]` in strains.yml (keys from items.yml).
 
 ## Strains and effects
 | Strain | Effects when smoked |
@@ -29,7 +29,7 @@ Local: `gradle build` with Java 25.
 | Ghost Train Haze | Invisibility, Speed II, Night Vision |
 | Pineapple Express | Luck, Haste, Jump Boost |
 
-Every strain has its own plant colour (all 5 growth stages), bud, bag, ground weed, joint and brick models.
+Every strain has its own plant colour (all 4 growth stages), bud, bag, ground weed, joint and brick models.
 Edit effects in `strains.yml` (`effects: ["SPEED:2", "NIGHT_VISION"]`), timings in `config.yml` under `joint:`.
 
 ## Lighting a joint
@@ -37,9 +37,9 @@ Hold a Joint and right-click. You need a **Lighter** (`/growops give lighter`) o
 The joint changes to a lit joint in your hand while you smoke, then you get the strain's effects. Right-click a lit joint again to put it out. Higher quality = longer effects.
 Levitation is capped at 6 s and followed by Slow Falling so nobody falls to their death.
 
-## Giant 3D plants
-Plants grow to 4 blocks tall (a flowering plant towers over players) with full 3D models (3D stem, radial branches, tilted fan leaves, and volumetric colas). Sizes per growth stage are `plant.scales` in `config.yml`,
-and `plant.width-ratio` sets how wide the model is. Textures are optimized 128 px atlases for plant parts and 64 px for items.
+## 3D plants
+Plants grow across 4 age stages (seedling -> young plant -> budding -> ~2.5-block-tall flowering plant) with detailed Blockbench 3D models. Sizes per growth stage are `plant.scales` in `config.yml`,
+and `plant.width-ratio` sets how wide the model is. Textures are 128 px atlases for plant parts and 64 px for items.
 Right-click the plant itself (not only the pot) to water, fertilize, spray, harvest or smoke; left-click to break.
 
 ## Joint Box
@@ -49,11 +49,7 @@ Right-click the plant itself (not only the pot) to water, fertilize, spray, harv
 - The joints are stored inside the item, so the box can be carried, dropped, traded or put in a chest with its contents. Its lore shows the count per strain.
 
 ## Updating from an earlier version
-Also delete `plugins/GrowOps/config.yml` (or copy the new `plant:` and `joint-box:` sections into it) so the 4-block plant sizes apply.
-
-## Updating from the first version
-Delete `plugins/GrowOps/strains.yml` and `plugins/GrowOps/items.yml` so the new ones are created, and replace the ItemsAdder
-`growops` folder. Plants of the removed strain (White Widow) in `data.yml` show as unknown strain, clear them with sneak + click.
+Delete `plugins/GrowOps/config.yml`, `plugins/GrowOps/strains.yml`, and `plugins/GrowOps/items.yml` so the updated 4-stage defaults are created, and copy the updated `itemsadder/growops/` folder into `plugins/ItemsAdder/contents/growops/` then run `/iazip`.
 
 ## Gameplay
 - Place Pot / Tent / Auto-Waterer / Processing Table / Press / Lockup by right-clicking a block with the item.

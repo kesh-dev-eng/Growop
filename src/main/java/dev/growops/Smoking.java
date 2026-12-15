@@ -1,11 +1,12 @@
 package dev.growops;
 
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
-import org.bukkit.Registry;
 import org.bukkit.Sound;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
@@ -175,7 +176,8 @@ public final class Smoking {
                 }
             } catch (NumberFormatException ignored) {
             }
-            PotionEffectType type = Registry.EFFECT.get(NamespacedKey.minecraft(name.toLowerCase(Locale.ROOT)));
+            PotionEffectType type = RegistryAccess.registryAccess().getRegistry(RegistryKey.MOB_EFFECT)
+                    .get(NamespacedKey.minecraft(name.toLowerCase(Locale.ROOT)));
             if (type == null) {
                 plugin.getLogger().warning("Unknown effect '" + name + "' in strain " + strain.id());
                 continue;

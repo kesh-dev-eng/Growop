@@ -127,18 +127,14 @@ items:
     name: "<green>Seedling"
   plant_stage_1:
     itemsadder: "growops:plant_stage_1"
-    material: SHORT_GRASS
-    name: "<green>Sprout"
-  plant_stage_2:
-    itemsadder: "growops:plant_stage_2"
     material: FERN
     name: "<green>Young Plant"
+  plant_stage_2:
+    itemsadder: "growops:plant_stage_2"
+    material: LARGE_FERN
+    name: "<green>Budding Plant"
   plant_stage_3:
     itemsadder: "growops:plant_stage_3"
-    material: LARGE_FERN
-    name: "<green>Growing Plant"
-  plant_stage_4:
-    itemsadder: "growops:plant_stage_4"
     material: SWEET_BERRY_BUSH
     name: "<green>Flowering Plant"
   seed_blue_dream:
@@ -184,24 +180,19 @@ items:
     base: plant_stage_0
   plant_blue_dream_stage_1:
     itemsadder: "growops:plant_blue_dream_stage_1"
-    material: SHORT_GRASS
-    name: "<green>Blue Dream Sprout"
+    material: FERN
+    name: "<green>Blue Dream Young Plant"
     base: plant_stage_1
   plant_blue_dream_stage_2:
     itemsadder: "growops:plant_blue_dream_stage_2"
-    material: FERN
-    name: "<green>Blue Dream Young Plant"
+    material: LARGE_FERN
+    name: "<green>Blue Dream Budding Plant"
     base: plant_stage_2
   plant_blue_dream_stage_3:
     itemsadder: "growops:plant_blue_dream_stage_3"
-    material: LARGE_FERN
-    name: "<green>Blue Dream Growing Plant"
-    base: plant_stage_3
-  plant_blue_dream_stage_4:
-    itemsadder: "growops:plant_blue_dream_stage_4"
     material: SWEET_BERRY_BUSH
     name: "<green>Blue Dream Flowering Plant"
-    base: plant_stage_4
+    base: plant_stage_3
   seed_bubba_kush:
     itemsadder: "growops:seed_bubba_kush"
     material: WHEAT_SEEDS
@@ -245,24 +236,19 @@ items:
     base: plant_stage_0
   plant_bubba_kush_stage_1:
     itemsadder: "growops:plant_bubba_kush_stage_1"
-    material: SHORT_GRASS
-    name: "<green>Bubba Kush Sprout"
+    material: FERN
+    name: "<green>Bubba Kush Young Plant"
     base: plant_stage_1
   plant_bubba_kush_stage_2:
     itemsadder: "growops:plant_bubba_kush_stage_2"
-    material: FERN
-    name: "<green>Bubba Kush Young Plant"
+    material: LARGE_FERN
+    name: "<green>Bubba Kush Budding Plant"
     base: plant_stage_2
   plant_bubba_kush_stage_3:
     itemsadder: "growops:plant_bubba_kush_stage_3"
-    material: LARGE_FERN
-    name: "<green>Bubba Kush Growing Plant"
-    base: plant_stage_3
-  plant_bubba_kush_stage_4:
-    itemsadder: "growops:plant_bubba_kush_stage_4"
     material: SWEET_BERRY_BUSH
     name: "<green>Bubba Kush Flowering Plant"
-    base: plant_stage_4
+    base: plant_stage_3
   seed_super_lemon_haze:
     itemsadder: "growops:seed_super_lemon_haze"
     material: WHEAT_SEEDS
@@ -306,24 +292,19 @@ items:
     base: plant_stage_0
   plant_super_lemon_haze_stage_1:
     itemsadder: "growops:plant_super_lemon_haze_stage_1"
-    material: SHORT_GRASS
-    name: "<green>Super Lemon Haze Sprout"
+    material: FERN
+    name: "<green>Super Lemon Haze Young Plant"
     base: plant_stage_1
   plant_super_lemon_haze_stage_2:
     itemsadder: "growops:plant_super_lemon_haze_stage_2"
-    material: FERN
-    name: "<green>Super Lemon Haze Young Plant"
+    material: LARGE_FERN
+    name: "<green>Super Lemon Haze Budding Plant"
     base: plant_stage_2
   plant_super_lemon_haze_stage_3:
     itemsadder: "growops:plant_super_lemon_haze_stage_3"
-    material: LARGE_FERN
-    name: "<green>Super Lemon Haze Growing Plant"
-    base: plant_stage_3
-  plant_super_lemon_haze_stage_4:
-    itemsadder: "growops:plant_super_lemon_haze_stage_4"
     material: SWEET_BERRY_BUSH
     name: "<green>Super Lemon Haze Flowering Plant"
-    base: plant_stage_4
+    base: plant_stage_3
   seed_azure_haze:
     itemsadder: "growops:seed_azure_haze"
     material: WHEAT_SEEDS
@@ -367,24 +348,19 @@ items:
     base: plant_stage_0
   plant_azure_haze_stage_1:
     itemsadder: "growops:plant_azure_haze_stage_1"
-    material: SHORT_GRASS
-    name: "<green>Azure Haze Sprout"
+    material: FERN
+    name: "<green>Azure Haze Young Plant"
     base: plant_stage_1
   plant_azure_haze_stage_2:
     itemsadder: "growops:plant_azure_haze_stage_2"
-    material: FERN
-    name: "<green>Azure Haze Young Plant"
+    material: LARGE_FERN
+    name: "<green>Azure Haze Budding Plant"
     base: plant_stage_2
   plant_azure_haze_stage_3:
     itemsadder: "growops:plant_azure_haze_stage_3"
-    material: LARGE_FERN
-    name: "<green>Azure Haze Growing Plant"
-    base: plant_stage_3
-  plant_azure_haze_stage_4:
-    itemsadder: "growops:plant_azure_haze_stage_4"
     material: SWEET_BERRY_BUSH
     name: "<green>Azure Haze Flowering Plant"
-    base: plant_stage_4
+    base: plant_stage_3
   seed_whitethorn_rose:
     itemsadder: "growops:seed_whitethorn_rose"
     material: WHEAT_SEEDS
@@ -428,24 +404,19 @@ items:
     base: plant_stage_0
   plant_whitethorn_rose_stage_1:
     itemsadder: "growops:plant_whitethorn_rose_stage_1"
-    material: SHORT_GRASS
-    name: "<green>Whitethorn Rose Sprout"
+    material: FERN
+    name: "<green>Whitethorn Rose Young Plant"
     base: plant_stage_1
   plant_whitethorn_rose_stage_2:
     itemsadder: "growops:plant_whitethorn_rose_stage_2"
-    material: FERN
-    name: "<green>Whitethorn Rose Young Plant"
+    material: LARGE_FERN
+    name: "<green>Whitethorn Rose Budding Plant"
     base: plant_stage_2
   plant_whitethorn_rose_stage_3:
     itemsadder: "growops:plant_whitethorn_rose_stage_3"
-    material: LARGE_FERN
-    name: "<green>Whitethorn Rose Growing Plant"
-    base: plant_stage_3
-  plant_whitethorn_rose_stage_4:
-    itemsadder: "growops:plant_whitethorn_rose_stage_4"
     material: SWEET_BERRY_BUSH
     name: "<green>Whitethorn Rose Flowering Plant"
-    base: plant_stage_4
+    base: plant_stage_3
   seed_og_kush:
     itemsadder: "growops:seed_og_kush"
     material: WHEAT_SEEDS
@@ -489,24 +460,19 @@ items:
     base: plant_stage_0
   plant_og_kush_stage_1:
     itemsadder: "growops:plant_og_kush_stage_1"
-    material: SHORT_GRASS
-    name: "<green>OG Kush Sprout"
+    material: FERN
+    name: "<green>OG Kush Young Plant"
     base: plant_stage_1
   plant_og_kush_stage_2:
     itemsadder: "growops:plant_og_kush_stage_2"
-    material: FERN
-    name: "<green>OG Kush Young Plant"
+    material: LARGE_FERN
+    name: "<green>OG Kush Budding Plant"
     base: plant_stage_2
   plant_og_kush_stage_3:
     itemsadder: "growops:plant_og_kush_stage_3"
-    material: LARGE_FERN
-    name: "<green>OG Kush Growing Plant"
-    base: plant_stage_3
-  plant_og_kush_stage_4:
-    itemsadder: "growops:plant_og_kush_stage_4"
     material: SWEET_BERRY_BUSH
     name: "<green>OG Kush Flowering Plant"
-    base: plant_stage_4
+    base: plant_stage_3
   seed_panama_red:
     itemsadder: "growops:seed_panama_red"
     material: WHEAT_SEEDS
@@ -550,24 +516,19 @@ items:
     base: plant_stage_0
   plant_panama_red_stage_1:
     itemsadder: "growops:plant_panama_red_stage_1"
-    material: SHORT_GRASS
-    name: "<green>Panama Red Sprout"
+    material: FERN
+    name: "<green>Panama Red Young Plant"
     base: plant_stage_1
   plant_panama_red_stage_2:
     itemsadder: "growops:plant_panama_red_stage_2"
-    material: FERN
-    name: "<green>Panama Red Young Plant"
+    material: LARGE_FERN
+    name: "<green>Panama Red Budding Plant"
     base: plant_stage_2
   plant_panama_red_stage_3:
     itemsadder: "growops:plant_panama_red_stage_3"
-    material: LARGE_FERN
-    name: "<green>Panama Red Growing Plant"
-    base: plant_stage_3
-  plant_panama_red_stage_4:
-    itemsadder: "growops:plant_panama_red_stage_4"
     material: SWEET_BERRY_BUSH
     name: "<green>Panama Red Flowering Plant"
-    base: plant_stage_4
+    base: plant_stage_3
   seed_purple_haze:
     itemsadder: "growops:seed_purple_haze"
     material: WHEAT_SEEDS
@@ -611,24 +572,19 @@ items:
     base: plant_stage_0
   plant_purple_haze_stage_1:
     itemsadder: "growops:plant_purple_haze_stage_1"
-    material: SHORT_GRASS
-    name: "<green>Purple Haze Sprout"
+    material: FERN
+    name: "<green>Purple Haze Young Plant"
     base: plant_stage_1
   plant_purple_haze_stage_2:
     itemsadder: "growops:plant_purple_haze_stage_2"
-    material: FERN
-    name: "<green>Purple Haze Young Plant"
+    material: LARGE_FERN
+    name: "<green>Purple Haze Budding Plant"
     base: plant_stage_2
   plant_purple_haze_stage_3:
     itemsadder: "growops:plant_purple_haze_stage_3"
-    material: LARGE_FERN
-    name: "<green>Purple Haze Growing Plant"
-    base: plant_stage_3
-  plant_purple_haze_stage_4:
-    itemsadder: "growops:plant_purple_haze_stage_4"
     material: SWEET_BERRY_BUSH
     name: "<green>Purple Haze Flowering Plant"
-    base: plant_stage_4
+    base: plant_stage_3
   seed_ghost_train_haze:
     itemsadder: "growops:seed_ghost_train_haze"
     material: WHEAT_SEEDS
@@ -672,24 +628,19 @@ items:
     base: plant_stage_0
   plant_ghost_train_haze_stage_1:
     itemsadder: "growops:plant_ghost_train_haze_stage_1"
-    material: SHORT_GRASS
-    name: "<green>Ghost Train Haze Sprout"
+    material: FERN
+    name: "<green>Ghost Train Haze Young Plant"
     base: plant_stage_1
   plant_ghost_train_haze_stage_2:
     itemsadder: "growops:plant_ghost_train_haze_stage_2"
-    material: FERN
-    name: "<green>Ghost Train Haze Young Plant"
+    material: LARGE_FERN
+    name: "<green>Ghost Train Haze Budding Plant"
     base: plant_stage_2
   plant_ghost_train_haze_stage_3:
     itemsadder: "growops:plant_ghost_train_haze_stage_3"
-    material: LARGE_FERN
-    name: "<green>Ghost Train Haze Growing Plant"
-    base: plant_stage_3
-  plant_ghost_train_haze_stage_4:
-    itemsadder: "growops:plant_ghost_train_haze_stage_4"
     material: SWEET_BERRY_BUSH
     name: "<green>Ghost Train Haze Flowering Plant"
-    base: plant_stage_4
+    base: plant_stage_3
   seed_pineapple_express:
     itemsadder: "growops:seed_pineapple_express"
     material: WHEAT_SEEDS
@@ -733,21 +684,16 @@ items:
     base: plant_stage_0
   plant_pineapple_express_stage_1:
     itemsadder: "growops:plant_pineapple_express_stage_1"
-    material: SHORT_GRASS
-    name: "<green>Pineapple Express Sprout"
+    material: FERN
+    name: "<green>Pineapple Express Young Plant"
     base: plant_stage_1
   plant_pineapple_express_stage_2:
     itemsadder: "growops:plant_pineapple_express_stage_2"
-    material: FERN
-    name: "<green>Pineapple Express Young Plant"
+    material: LARGE_FERN
+    name: "<green>Pineapple Express Budding Plant"
     base: plant_stage_2
   plant_pineapple_express_stage_3:
     itemsadder: "growops:plant_pineapple_express_stage_3"
-    material: LARGE_FERN
-    name: "<green>Pineapple Express Growing Plant"
-    base: plant_stage_3
-  plant_pineapple_express_stage_4:
-    itemsadder: "growops:plant_pineapple_express_stage_4"
     material: SWEET_BERRY_BUSH
     name: "<green>Pineapple Express Flowering Plant"
-    base: plant_stage_4
+    base: plant_stage_3

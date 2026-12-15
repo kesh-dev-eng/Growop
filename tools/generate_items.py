@@ -12,9 +12,15 @@ import json
 import math
 import os
 import random
+import struct
+import zlib
 
-import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+try:
+    import numpy as np
+    from PIL import Image, ImageDraw, ImageFilter
+    HAS_PIL = True
+except ImportError:
+    HAS_PIL = False
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NS = "growops"
@@ -70,8 +76,31 @@ JR = random.Random(11)
 # ---------------------------------------------------------------- optimization & drawing helpers
 
 
+def write_rgba_png(width, height, rgba_bytes, path):
+    """Writes a standard 8-bit RGBA PNG using only Python stdlib (zlib + struct)."""
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+    raw = bytearray()
+    stride = width * 4
+    for y in range(height):
+        raw.append(0)  # filter type None
+        raw.extend(rgba_bytes[y * stride:(y + 1) * stride])
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
+    idat = zlib.compress(bytes(raw), 9)
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n")
+        f.write(chunk(b"IHDR", ihdr))
+        f.write(chunk(b"IDAT", idat))
+        f.write(chunk(b"IEND", b""))
+
+
 def save_png(img, path, colors=128):
     """Clean alpha fringes, quantize palette for optimal DEFLATE size, and save standard RGBA PNG."""
+    if isinstance(img, tuple) and len(img) == 3:
+        w, h, buf = img
+        write_rgba_png(w, h, buf, path)
+        return
     arr = np.array(img)
     alpha = arr[..., 3]
     arr[alpha < 20, 3] = 0
@@ -185,343 +214,188 @@ def fan_leaf(d, cx, cy, size, n, tilt, dark, light, vein_w=1):
 
 
 def draw_plant_atlas(color, seed, dead=False):
-    """Draws a crisp 4-quadrant 128x128 plant texture atlas (512px supersampled -> 128px):
-      Top-Left  [0..64, 0..64]    : 7-finger serrated fan leaf (base at bottom-center, tip up)
-      Top-Right [64..128, 0..64]  : Volumetric cola / bud cluster (seamless calyxes, pistils, trichomes)
-      Bot-Left  [0..64, 64..128]  : Fibrous stalk / stem texture with node rings
-      Bot-Right [64..128, 64..128]: Frosty sugar leaf / young sprout leaf
+    """Draws a 128x128 plant texture atlas matching the 4-stage Blockbench UV layout (normalized 0..16):
+      [0..16,  0..64]  (UV [0, 0, 2, 8])   : Tapered serrated cannabis leaflet (tip at y=0, base at y=63)
+      [16..32, 0..16]  (UV [2, 0, 4, 2])   : Transparent leaf edge (prevents boxy rim around tapered tips)
+      [32..64, 0..32]  (UV [4, 0, 8, 4])   : Seamless volumetric bud / cola (calyxes, pistils, trichomes)
+      [64..80, 0..16]  (UV [8, 0, 10, 2])  : Fibrous stalk / stem texture
+    Works in pure Python (no PIL/numpy required) or converts to PIL Image when available.
     """
-    AS = 512
-    H = 256
+    W = H = ATLAS
+    buf = bytearray(W * H * 4)
     rnd = random.Random(seed)
-    img = Image.new("RGBA", (AS, AS), (0, 0, 0, 0))
+
+    def put(x, y, rgba):
+        if 0 <= x < W and 0 <= y < H:
+            i = (y * W + x) * 4
+            buf[i:i + 4] = bytes(rgba)
+
+    def blend(x, y, rgba):
+        if 0 <= x < W and 0 <= y < H:
+            i = (y * W + x) * 4
+            a = rgba[3] / 255.0
+            ia = 1.0 - a
+            buf[i] = int(buf[i] * ia + rgba[0] * a)
+            buf[i + 1] = int(buf[i + 1] * ia + rgba[1] * a)
+            buf[i + 2] = int(buf[i + 2] * ia + rgba[2] * a)
+            buf[i + 3] = min(255, max(buf[i + 3], rgba[3]))
 
     leaf_base = (128, 96, 52) if dead else lerp(GREEN, color, 0.28)
-    leaf_dark = shade(leaf_base, 0.52)
+    leaf_dark = shade(leaf_base, 0.55)
+    leaf_mid = shade(leaf_base, 0.92)
     leaf_light = shade(leaf_base, 1.24)
+    leaf_vein = shade(leaf_base, 1.38)
+    leaf_outline = (28, 22, 14) if dead else (16, 32, 16)
     stem_c = (102, 78, 44) if dead else lerp((96, 128, 54), color, 0.12)
 
-    # ---- Quadrant 1 (Top-Left): Fan Leaf ----
-    q1 = Image.new("RGBA", (H, H), (0, 0, 0, 0))
-    d1 = ImageDraw.Draw(q1)
-    # Petiole stalk at bottom-center
-    d1.line((128, 254, 128, 212), fill=shade(stem_c, 0.9) + (255,), width=8)
-    fan_leaf(d1, 128, 218, 178, 7 if not dead else 5, 0, leaf_dark, leaf_light, vein_w=2)
-    # Subtle botanical outline
-    ol1 = q1.split()[3].filter(ImageFilter.MaxFilter(5))
-    q1_ol = Image.new("RGBA", (H, H), (0, 0, 0, 0))
-    q1_ol.paste(Image.new("RGBA", (H, H), (14, 24, 14, 215)), (0, 0), ol1)
-    q1_ol.alpha_composite(q1)
-    img.paste(q1_ol, (0, 0))
+    # ---- Region 1: Tapered serrated leaflet at [0..16, 0..64] (tip at y=0, base at y=63) ----
+    cx = 7.5
+    for y in range(64):
+        t = y / 63.0
+        base_w = 7.4 * math.sin(math.pi * (t ** 0.76))
+        if t > 0.85:
+            base_w = max(base_w, 1.8)
+        # Sawtooth serration teeth along the leaflet margin
+        tooth = 1.0 - 0.18 * ((y % 7) / 6.0) if (5 <= y <= 57) else 1.0
+        half_w = max(0.75 if y <= 2 else 1.1, base_w * tooth)
+        for x in range(16):
+            dx = abs(x - cx)
+            if dx > half_w + 0.8:
+                continue
+            if dx > half_w - 0.85:
+                put(x, y, leaf_outline + (255,))
+            else:
+                # Midrib vein down the center + lateral chevron veins
+                on_midrib = dx < 0.75 and y > 2
+                lat_phase = (y + dx * 1.45) % 9.0
+                on_lateral = (not on_midrib) and (lat_phase < 1.1) and (6 <= y <= 56) and (dx < half_w * 0.78)
+                if on_midrib:
+                    c = leaf_vein
+                elif on_lateral:
+                    c = lerp(leaf_light, leaf_vein, 0.55)
+                else:
+                    edge_f = dx / max(1.0, half_w)
+                    shade_f = (1.0 - 0.45 * edge_f * edge_f) * (1.08 - 0.14 * t)
+                    c = lerp(leaf_dark, leaf_light, max(0.0, min(1.0, shade_f * 0.85)))
+                    if (x + y) % 3 == 0:
+                        c = shade(c, rnd.uniform(0.95, 1.05))
+                put(x, y, c + (255,))
 
-    # ---- Quadrant 2 (Top-Right): Seamless Bud / Cola ----
-    q2 = Image.new("RGBA", (H, H), (0, 0, 0, 0))
-    d2 = ImageDraw.Draw(q2)
+    # ---- Region 2: Leaf edge at [16..32, 0..16] stays transparent (alpha = 0) ----
+
+    # ---- Region 3: Seamless Bud / Cola at [32..64, 0..32] ----
     bud_base = (110, 86, 48) if dead else lerp(GREEN, color, 0.65)
-    bud_dark = shade(bud_base, 0.42)
-    bud_mid = shade(bud_base, 0.88)
+    bud_dark = shade(bud_base, 0.44)
+    bud_mid = shade(bud_base, 0.90)
     bud_light = lerp(bud_base, (255, 255, 255), 0.34)
-    d2.rectangle((0, 0, H, H), fill=bud_dark + (255,))
-    # Dense overlapping calyx bracts tiled cleanly across edges
-    for _ in range(130):
-        cx = rnd.uniform(0, H)
-        cy = rnd.uniform(0, H)
-        rx = rnd.uniform(14, 24)
-        ry = rnd.uniform(16, 28)
-        c0 = lerp(bud_dark, bud_mid, rnd.uniform(0.1, 0.8))
-        c1 = lerp(bud_mid, bud_light, rnd.uniform(0.2, 0.9))
-        for ox in (-H, 0, H):
-            for oy in (-H, 0, H):
-                if -35 <= cx + ox <= H + 35 and -35 <= cy + oy <= H + 35:
-                    blob(d2, cx + ox, cy + oy, rx, ry, c0, c1, steps=5)
+    for y in range(32):
+        for x in range(32, 64):
+            put(x, y, bud_dark + (255,))
+    # Tiled calyx clusters
+    for _ in range(42):
+        bx = rnd.uniform(0, 32)
+        by = rnd.uniform(0, 32)
+        r = rnd.uniform(2.6, 4.4)
+        c0 = lerp(bud_dark, bud_mid, rnd.uniform(0.15, 0.85))
+        c1 = lerp(bud_mid, bud_light, rnd.uniform(0.25, 0.95))
+        for dy in range(-5, 6):
+            for dx in range(-5, 6):
+                dist = math.hypot(dx, dy)
+                if dist <= r:
+                    f = 1.0 - (dist / r) ** 1.4
+                    c = lerp(c0, c1, f)
+                    px = 32 + int(round(bx + dx)) % 32
+                    py = int(round(by + dy)) % 32
+                    put(px, py, c + (255,))
     if not dead:
         # Curling orange/amber pistils
-        for _ in range(95):
-            px = rnd.uniform(0, H)
-            py = rnd.uniform(0, H)
+        for _ in range(18):
+            px0 = rnd.uniform(0, 32)
+            py0 = rnd.uniform(0, 32)
             ang = rnd.uniform(0, 6.28)
-            ln = rnd.uniform(10, 20)
-            pc = (rnd.randint(220, 250), rnd.randint(115, 155), rnd.randint(25, 55), 255)
-            for ox in (-H, 0, H):
-                for oy in (-H, 0, H):
-                    if -25 <= px + ox <= H + 25 and -25 <= py + oy <= H + 25:
-                        mx = px + ox + math.cos(ang) * ln * 0.55 + rnd.uniform(-4, 4)
-                        my = py + oy + math.sin(ang) * ln * 0.55 + rnd.uniform(-4, 4)
-                        ex = px + ox + math.cos(ang + 0.4) * ln
-                        ey = py + oy + math.sin(ang + 0.4) * ln
-                        d2.line((px + ox, py + oy, mx, my, ex, ey), fill=pc, width=3)
+            pc = (rnd.randint(225, 250), rnd.randint(115, 155), rnd.randint(25, 55), 255)
+            for step in range(4):
+                sx = 32 + int(round(px0 + math.cos(ang + step * 0.25) * step)) % 32
+                sy = int(round(py0 + math.sin(ang + step * 0.25) * step)) % 32
+                put(sx, sy, pc)
         # Frosty trichome glints
-        for _ in range(160):
-            tx = rnd.uniform(0, H)
-            ty = rnd.uniform(0, H)
-            r = rnd.uniform(1.8, 3.4)
-            d2.ellipse((tx - r, ty - r, tx + r, ty + r), fill=(255, 255, 255, 225))
-    img.paste(q2, (H, 0))
+        for _ in range(28):
+            tx = 32 + rnd.randint(0, 31)
+            ty = rnd.randint(0, 31)
+            blend(tx, ty, (255, 255, 255, 200))
 
-    # ---- Quadrant 3 (Bottom-Left): Fibrous Stem & Node Rings ----
-    q3 = Image.new("RGBA", (H, H), shade(stem_c, 0.72) + (255,))
-    d3 = ImageDraw.Draw(q3)
-    for x in range(0, H, 8):
-        f = 0.75 + 0.35 * math.sin(x / H * math.pi)
-        col = shade(stem_c, f * rnd.uniform(0.9, 1.12))
-        d3.rectangle((x, 0, x + 7, H), fill=col + (255,))
-    # Vertical fibrous striations
-    for _ in range(55):
-        sx = rnd.randint(0, H - 1)
-        sy = rnd.randint(0, H - 60)
-        ln = rnd.randint(25, 70)
-        fc = shade(stem_c, rnd.uniform(0.55, 1.35)) + (255,)
-        d3.line((sx, sy, sx, sy + ln), fill=fc, width=2)
-    # Subtle node rings
-    for ny in (64, 192):
-        d3.rectangle((0, ny - 5, H, ny + 5), fill=shade(stem_c, 0.65) + (255,))
-        d3.rectangle((0, ny - 2, H, ny + 1), fill=shade(stem_c, 1.2) + (255,))
-    img.paste(q3, (0, H))
+    # ---- Region 4: Fibrous Stem at [64..80, 0..16] ----
+    for y in range(16):
+        for x in range(64, 80):
+            u = (x - 64) / 15.0
+            cyl = 0.72 + 0.36 * math.sin(u * math.pi)
+            rib = 1.0 + (0.08 if (x % 3 == 0) else -0.04)
+            node = 0.82 if y in (4, 12) else (1.12 if y in (5, 13) else 1.0)
+            c = shade(stem_c, cyl * rib * node * rnd.uniform(0.95, 1.05))
+            put(x, y, c + (255,))
 
-    # ---- Quadrant 4 (Bottom-Right): Sugar Leaf / Sprout Leaf ----
-    q4 = Image.new("RGBA", (H, H), (0, 0, 0, 0))
-    d4 = ImageDraw.Draw(q4)
-    d4.line((128, 254, 128, 210), fill=shade(stem_c, 0.95) + (255,), width=7)
-    sugar_dark = shade(leaf_base, 0.50)
-    sugar_light = lerp(leaf_light, (255, 255, 255), 0.16) if not dead else leaf_light
-    fan_leaf(d4, 128, 216, 175, 3, 0, sugar_dark, sugar_light, vein_w=2)
-    if not dead:
-        # Light frosty trichome specks along sugar leaf edges
-        for _ in range(60):
-            lx = rnd.gauss(128, 36)
-            ly = rnd.uniform(55, 200)
-            if q4.getpixel((max(0, min(H - 1, int(lx))), max(0, min(H - 1, int(ly)))))[3] > 180:
-                d4.ellipse((lx - 2, ly - 2, lx + 2, ly + 2), fill=(255, 255, 255, 200))
-    ol4 = q4.split()[3].filter(ImageFilter.MaxFilter(5))
-    q4_ol = Image.new("RGBA", (H, H), (0, 0, 0, 0))
-    q4_ol.paste(Image.new("RGBA", (H, H), (14, 24, 14, 210)), (0, 0), ol4)
-    q4_ol.alpha_composite(q4)
-    img.paste(q4_ol, (H, H))
-
-    return img.resize((ATLAS, ATLAS), Image.LANCZOS)
+    if HAS_PIL:
+        return Image.frombytes("RGBA", (W, H), bytes(buf))
+    return (W, H, bytes(buf))
 
 
 # ---------------------------------------------------------------- 3D Minecraft JSON model builders
 
-# UV regions inside the 128x128 atlas (0..16 coordinate space)
-UV_LEAF = [0.2, 0.2, 7.8, 7.8]
-UV_BUD = [8.2, 0.2, 15.8, 7.8]
-UV_STEM = [0.2, 8.2, 7.8, 15.8]
-UV_SUGAR = [8.2, 8.2, 15.8, 15.8]
+MODELS_DIR = os.path.join(ROOT, "tools", "models")
 
 
-def box_elem(f, t, uv, rot=None):
-    faces = {}
-    for face in ("north", "south", "east", "west", "up", "down"):
-        faces[face] = {"uv": uv, "texture": "#plant"}
-    el = {"from": [round(v, 3) for v in f], "to": [round(v, 3) for v in t], "faces": faces}
-    if rot:
-        el["rotation"] = rot
-    return el
-
-
-def leaf_plane(x0, x1, y, z0, z1, uv, rot_face=0, rot=None):
-    """Thin double-sided leaf blade on horizontal plane with matched up/down UVs."""
-    down_rot = {0: 180, 180: 0, 90: 90, 270: 270}.get(rot_face, 180)
-    up_face = {"uv": list(uv), "texture": "#plant"}
-    down_face = {"uv": list(uv), "texture": "#plant"}
-    if rot_face:
-        up_face["rotation"] = rot_face
-    if down_rot:
-        down_face["rotation"] = down_rot
-    el = {
-        "from": [round(x0, 3), round(y, 3), round(z0, 3)],
-        "to": [round(x1, 3), round(y, 3), round(z1, 3)],
-        "shade": False,
-        "faces": {"up": up_face, "down": down_face},
-    }
-    if rot:
-        el["rotation"] = rot
-    return el
-
-
-def vertical_fin(x0, y0, z0, x1, y1, z1, uv, rot=None):
-    """Double-sided vertical leaf/sugar-leaf fin for buds and crowns."""
-    faces = {}
-    if abs(z1 - z0) < 0.01:
-        faces["north"] = {"uv": uv, "texture": "#plant"}
-        faces["south"] = {"uv": uv, "texture": "#plant"}
-    else:
-        faces["east"] = {"uv": uv, "texture": "#plant"}
-        faces["west"] = {"uv": uv, "texture": "#plant"}
-    el = {
-        "from": [round(x0, 3), round(y0, 3), round(z0, 3)],
-        "to": [round(x1, 3), round(y1, 3), round(z1, 3)],
-        "shade": False,
-        "faces": faces,
-    }
-    if rot:
-        el["rotation"] = rot
-    return el
-
-
-def radial_leaf_tier(y, radius, width, tilt_deg, uv=UV_LEAF, include_diagonals=True):
-    """Builds a 3D tier of 4 cardinal arched leaves + optional 4 diagonal leaves."""
-    elems = []
-    # North (-Z): stem at z=8, tip at z=8-radius
-    elems.append(leaf_plane(8 - width, 8 + width, y, 8 - radius, 8, uv, rot_face=0,
-                            rot={"origin": [8, y, 8], "axis": "x", "angle": -tilt_deg}))
-    # South (+Z): stem at z=8, tip at z=8+radius
-    elems.append(leaf_plane(8 - width, 8 + width, y + 0.04, 8, 8 + radius, uv, rot_face=180,
-                            rot={"origin": [8, y + 0.04, 8], "axis": "x", "angle": tilt_deg}))
-    # East (+X): stem at x=8, tip at x=8+radius
-    elems.append(leaf_plane(8, 8 + radius, y + 0.08, 8 - width, 8 + width, uv, rot_face=90,
-                            rot={"origin": [8, y + 0.08, 8], "axis": "z", "angle": -tilt_deg}))
-    # West (-X): stem at x=8, tip at x=8-radius
-    elems.append(leaf_plane(8 - radius, 8, y + 0.12, 8 - width, 8 + width, uv, rot_face=270,
-                            rot={"origin": [8, y + 0.12, 8], "axis": "z", "angle": tilt_deg}))
-
-    if include_diagonals:
-        # Diagonals sit slightly higher so they form a lush layered spiral canopy without z-fighting
-        dy = y + 0.55
-        dr = radius * 0.92
-        dw = width * 0.92
-        # NE & SW along 45 deg Y
-        elems.append(leaf_plane(8 - dw, 8 + dw, dy, 8 - dr, 8, uv, rot_face=0,
-                                rot={"origin": [8, dy, 8], "axis": "y", "angle": 45}))
-        elems.append(leaf_plane(8 - dw, 8 + dw, dy + 0.04, 8, 8 + dr, uv, rot_face=180,
-                                rot={"origin": [8, dy + 0.04, 8], "axis": "y", "angle": 45}))
-        # NW & SE along -45 deg Y
-        elems.append(leaf_plane(8 - dw, 8 + dw, dy + 0.08, 8 - dr, 8, uv, rot_face=0,
-                                rot={"origin": [8, dy + 0.08, 8], "axis": "y", "angle": -45}))
-        elems.append(leaf_plane(8 - dw, 8 + dw, dy + 0.12, 8, 8 + dr, uv, rot_face=180,
-                                rot={"origin": [8, dy + 0.12, 8], "axis": "y", "angle": -45}))
-    return elems
-
-
-def branch_with_bud(y, reach, thick, bud_size):
-    """Builds 4 angled 3D side branches with volumetric 3D bud clusters & sugar leaves at tips."""
-    elems = []
-    # Cardinal angled branches (pitch up 45 deg)
-    # North (-Z)
-    elems.append(box_elem([8 - thick, y, 8 - reach], [8 + thick, y + thick * 2, 8], UV_STEM,
-                          rot={"origin": [8, y, 8], "axis": "x", "angle": 45}))
-    # South (+Z)
-    elems.append(box_elem([8 - thick, y, 8], [8 + thick, y + thick * 2, 8 + reach], UV_STEM,
-                          rot={"origin": [8, y, 8], "axis": "x", "angle": -45}))
-    # East (+X)
-    elems.append(box_elem([8, y, 8 - thick], [8 + reach, y + thick * 2, 8 + thick], UV_STEM,
-                          rot={"origin": [8, y, 8], "axis": "z", "angle": 45}))
-    # West (-X)
-    elems.append(box_elem([8 - reach, y, 8 - thick], [8, y + thick * 2, 8 + thick], UV_STEM,
-                          rot={"origin": [8, y, 8], "axis": "z", "angle": -45}))
-
-    if bud_size > 0:
-        # After 45 deg upward pitch, tip sits roughly at offset = reach * 0.707 in X/Z and +reach * 0.707 in Y
-        off = reach * 0.72
-        by = y + reach * 0.68
-        bh = bud_size * 1.45
-        for cx, cz in ((8, 8 - off), (8, 8 + off), (8 + off, 8), (8 - off, 8)):
-            elems.append(box_elem([cx - bud_size, by, cz - bud_size], [cx + bud_size, by + bh, cz + bud_size], UV_BUD))
-            elems.append(box_elem([cx - bud_size * 0.88, by + 0.15, cz - bud_size * 0.88],
-                                  [cx + bud_size * 0.88, by + bh + 0.35, cz + bud_size * 0.88], UV_BUD,
-                                  rot={"origin": [cx, by, cz], "axis": "y", "angle": 45}))
-            # Sugar leaf collar under side cola
-            sw = bud_size * 2.1
-            elems.append(leaf_plane(cx - sw, cx + sw, by + 0.05, cz - sw, cz + sw, UV_SUGAR,
-                                    rot={"origin": [cx, by + 0.05, cz], "axis": "y", "angle": 45}))
-    return elems
-
-
-def main_cola(y_base, radius, height):
-    """Volumetric multi-tiered octagonal 3D main cola with protruding sugar leaves."""
-    elems = []
-    tiers = [
-        (0.0, 0.38, 1.00, 0),
-        (0.28, 0.66, 0.86, 45),
-        (0.56, 0.84, 0.68, 0),
-        (0.78, 1.00, 0.45, 45),
-    ]
-    for f0, f1, rw, ang in tiers:
-        r = radius * rw
-        y0 = y_base + height * f0
-        y1 = y_base + height * f1
-        rot = {"origin": [8, y0, 8], "axis": "y", "angle": ang} if ang else None
-        elems.append(box_elem([8 - r, y0, 8 - r], [8 + r, y1, 8 + r], UV_BUD, rot=rot))
-
-    # Crossed vertical sugar-leaf/pistil fins sticking out of the main cola
-    elems.append(vertical_fin(8 - radius * 1.7, y_base + 0.2, 8, 8 + radius * 1.7, y_base + height * 0.9, 8,
-                              UV_SUGAR, rot={"origin": [8, y_base, 8], "axis": "y", "angle": 45}))
-    elems.append(vertical_fin(8 - radius * 1.7, y_base + 0.2, 8, 8 + radius * 1.7, y_base + height * 0.9, 8,
-                              UV_SUGAR, rot={"origin": [8, y_base, 8], "axis": "y", "angle": -45}))
-    return elems
+def normalize_uv(uv):
+    """Converts Blockbench 32x32 pixel UVs into valid Minecraft [0, 16] UV space,
+    insetting opaque bud/stem regions slightly to prevent atlas edge bleeding."""
+    scaled = [round(v * 0.5, 4) for v in uv]
+    # Regions: leaf [0,0,2,8] / [0,8,2,0], edge [2,0,4,2], bud [4,0,8,4], stem [8,0,10,2]
+    if scaled == [4.0, 0.0, 8.0, 4.0]:
+        return [4.05, 0.05, 7.95, 3.95]
+    if scaled == [8.0, 0.0, 10.0, 2.0]:
+        return [8.05, 0.05, 9.95, 1.95]
+    return scaled
 
 
 def build_plant_model(stage, tex_name, dead=False):
-    elements = []
-    if dead:
-        # Crooked dried stem + drooping withered leaves
-        elements.append(box_elem([7.35, 0, 7.35], [8.65, 7.5, 8.65], UV_STEM))
-        elements.append(box_elem([7.5, 7.0, 7.5], [8.5, 14.5, 8.5], UV_STEM,
-                                 rot={"origin": [8, 7.2, 8], "axis": "x", "angle": 22.5}))
-        elements.extend(radial_leaf_tier(5.5, 5.2, 3.0, 45, UV_LEAF, include_diagonals=False))
-        elements.extend(radial_leaf_tier(10.0, 4.4, 2.5, 45, UV_SUGAR, include_diagonals=False))
-    elif stage == 0:
-        # Seedling: thin 3D stem + 2 opposing cotyledons + 2 small upper sprout leaves
-        elements.append(box_elem([7.45, 0, 7.45], [8.55, 11.0, 8.55], UV_STEM))
-        elements.append(leaf_plane(5.2, 10.8, 9.5, 2.5, 8, UV_SUGAR, rot_face=0,
-                                   rot={"origin": [8, 9.5, 8], "axis": "x", "angle": 22.5}))
-        elements.append(leaf_plane(5.2, 10.8, 9.55, 8, 13.5, UV_SUGAR, rot_face=180,
-                                   rot={"origin": [8, 9.55, 8], "axis": "x", "angle": -22.5}))
-        elements.append(vertical_fin(5.5, 10.2, 8, 10.5, 16.0, 8, UV_SUGAR,
-                                     rot={"origin": [8, 10.2, 8], "axis": "y", "angle": 45}))
-    elif stage == 1:
-        # Sprout: sturdy stem, node ring, 2 tiers of radial 3D fan leaves + crown sprout
-        elements.append(box_elem([7.3, 0, 7.3], [8.7, 14.5, 8.7], UV_STEM))
-        elements.append(box_elem([7.05, 6.8, 7.05], [8.95, 7.4, 8.95], UV_STEM))
-        elements.extend(radial_leaf_tier(7.0, 5.8, 3.2, -22.5, UV_LEAF, include_diagonals=False))
-        elements.extend(radial_leaf_tier(12.2, 5.2, 2.8, -22.5, UV_SUGAR, include_diagonals=True))
-        elements.append(vertical_fin(5.8, 12.8, 8, 10.2, 16.0, 8, UV_SUGAR,
-                                     rot={"origin": [8, 12.8, 8], "axis": "y", "angle": 45}))
-        elements.append(vertical_fin(5.8, 12.8, 8, 10.2, 16.0, 8, UV_SUGAR,
-                                     rot={"origin": [8, 12.8, 8], "axis": "y", "angle": -45}))
-    elif stage == 2:
-        # Young Plant: tapered 3D trunk, side branches, 3 lush radial tiers
-        elements.append(box_elem([7.15, 0, 7.15], [8.85, 8.5, 8.85], UV_STEM))
-        elements.append(box_elem([7.4, 8.5, 7.4], [8.6, 15.2, 8.6], UV_STEM))
-        elements.extend(branch_with_bud(6.5, 3.6, 0.38, 0))
-        elements.extend(radial_leaf_tier(4.8, 6.8, 3.8, -22.5, UV_LEAF, include_diagonals=True))
-        elements.extend(radial_leaf_tier(9.2, 6.4, 3.5, -22.5, UV_LEAF, include_diagonals=True))
-        elements.extend(radial_leaf_tier(13.2, 4.8, 2.7, -22.5, UV_SUGAR, include_diagonals=True))
-        elements.append(vertical_fin(5.8, 13.0, 8, 10.2, 16.0, 8, UV_SUGAR,
-                                     rot={"origin": [8, 13.0, 8], "axis": "y", "angle": 45}))
-    elif stage == 3:
-        # Growing Plant: thick stalk, node collars, 2 tiers of branches with small budlets, 4 leaf tiers
-        elements.append(box_elem([7.0, 0, 7.0], [9.0, 7.5, 9.0], UV_STEM))
-        elements.append(box_elem([7.3, 7.5, 7.3], [8.7, 15.2, 8.7], UV_STEM))
-        elements.append(box_elem([6.8, 4.2, 6.8], [9.2, 4.8, 9.2], UV_STEM))
-        elements.append(box_elem([7.0, 9.2, 7.0], [9.0, 9.8, 9.0], UV_STEM))
-        elements.extend(branch_with_bud(5.2, 4.5, 0.36, 0.65))
-        elements.extend(branch_with_bud(9.8, 3.6, 0.30, 0.70))
-        elements.extend(radial_leaf_tier(3.8, 7.8, 4.4, -22.5, UV_LEAF, include_diagonals=True))
-        elements.extend(radial_leaf_tier(7.6, 7.4, 4.1, -22.5, UV_LEAF, include_diagonals=True))
-        elements.extend(radial_leaf_tier(11.4, 5.8, 3.3, -22.5, UV_LEAF, include_diagonals=True))
-        elements.extend(main_cola(13.0, 1.05, 3.0))
-    else:
-        # Stage 4: Flowering 4-block-tall giant 3D plant with thick trunk, branches, radial canopy, 8 side colas & tall main cola
-        elements.append(box_elem([6.9, 0, 6.9], [9.1, 6.8, 9.1], UV_STEM))
-        elements.append(box_elem([7.2, 6.8, 7.2], [8.8, 12.2, 8.8], UV_STEM))
-        elements.append(box_elem([7.45, 12.2, 7.45], [8.55, 15.5, 8.55], UV_STEM))
-        for ny, nr in ((3.6, 2.35), (7.2, 2.15), (10.6, 1.95)):
-            elements.append(box_elem([8 - nr * 0.52, ny, 8 - nr * 0.52], [8 + nr * 0.52, ny + 0.55, 8 + nr * 0.52], UV_STEM))
+    src_stage = 2 if dead else (stage + 1)
+    src_path = os.path.join(MODELS_DIR, f"weed_plant_stage_{src_stage}.json")
+    with open(src_path, "r", encoding="utf-8") as f:
+        data = json.load(f)
 
-        elements.extend(branch_with_bud(4.5, 5.2, 0.38, 0.95))
-        elements.extend(branch_with_bud(8.4, 4.0, 0.32, 0.90))
-        elements.extend(radial_leaf_tier(3.4, 8.5, 4.8, -22.5, UV_LEAF, include_diagonals=True))
-        elements.extend(radial_leaf_tier(7.0, 8.0, 4.4, -22.5, UV_LEAF, include_diagonals=True))
-        elements.extend(radial_leaf_tier(10.4, 6.2, 3.5, -22.5, UV_LEAF, include_diagonals=True))
-        elements.extend(radial_leaf_tier(12.8, 4.4, 2.4, -22.5, UV_SUGAR, include_diagonals=False))
-        elements.extend(main_cola(11.6, 1.55, 4.4))
+    elements = []
+    for el in data["elements"]:
+        is_bud = any(face.get("uv") == [8, 0, 16, 8] for face in el["faces"].values())
+        if dead and is_bud:
+            continue
+        new_el = {
+            "from": el["from"],
+            "to": el["to"],
+        }
+        if "rotation" in el:
+            rot = dict(el["rotation"])
+            if dead:
+                is_leaf = any(face.get("uv") == [0, 0, 4, 16] for face in el["faces"].values())
+                if is_leaf:
+                    # Droop leaves downward for the withered model
+                    rot["x"] = round(float(rot.get("x", 0.0)) + 48.0, 2)
+            new_el["rotation"] = rot
+        faces = {}
+        for fname, fdata in el["faces"].items():
+            faces[fname] = {
+                "uv": normalize_uv(fdata["uv"]),
+                "texture": "#0",
+            }
+            if "rotation" in fdata:
+                faces[fname]["rotation"] = fdata["rotation"]
+        new_el["faces"] = faces
+        elements.append(new_el)
 
     return {
+        "format_version": data.get("format_version", "1.21.11"),
         "credit": "GrowOps 3D Plant",
+        "texture_size": [128, 128],
         "textures": {
-            "plant": f"{NS}:item/{tex_name}",
+            "0": f"{NS}:item/{tex_name}",
             "particle": f"{NS}:item/{tex_name}",
         },
         "elements": elements,
@@ -529,7 +403,7 @@ def build_plant_model(stage, tex_name, dead=False):
             "thirdperson_righthand": {"rotation": [0, 45, 0], "translation": [0, 2, 0], "scale": [0.35, 0.35, 0.35]},
             "firstperson_righthand": {"rotation": [0, 45, 0], "translation": [0, 2, 0], "scale": [0.4, 0.4, 0.4]},
             "ground": {"translation": [0, 3, 0], "scale": [0.4, 0.4, 0.4]},
-            "gui": {"rotation": [22, 45, 0], "translation": [0, -1, 0], "scale": [0.65, 0.65, 0.65]},
+            "gui": {"rotation": [22, 45, 0], "translation": [0, -2, 0], "scale": [0.55, 0.55, 0.55]},
             "fixed": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]},
         },
     }
@@ -871,8 +745,9 @@ PRODUCTS = [
     ("joint_lit", "<gold>Lit Joint", "BLAZE_ROD", lambda c, s: img_joint(c, True)),
     ("brick", "<dark_green>Weed Brick", "MOSS_BLOCK", img_brick),
 ]
-STAGE_NAMES = ["Seedling", "Sprout", "Young Plant", "Growing Plant", "Flowering Plant"]
-STAGE_MATS = ["WHEAT_SEEDS", "SHORT_GRASS", "FERN", "LARGE_FERN", "SWEET_BERRY_BUSH"]
+STAGE_NAMES = ["Seedling", "Young Plant", "Budding Plant", "Flowering Plant"]
+STAGE_MATS = ["WHEAT_SEEDS", "FERN", "LARGE_FERN", "SWEET_BERRY_BUSH"]
+STAGES = len(STAGE_NAMES)
 
 
 def q(s):
@@ -896,7 +771,7 @@ def main():
     os.makedirs(mdl, exist_ok=True)
     os.makedirs(cfg, exist_ok=True)
     for f in os.listdir(tex):
-        if f.endswith(".png"):
+        if f.endswith(".png") and (HAS_PIL or f.startswith("plant_tex")):
             os.remove(os.path.join(tex, f))
     for f in os.listdir(mdl):
         if f.endswith(".json"):
@@ -904,12 +779,12 @@ def main():
 
     items = []        # key, name, material, lore, base, model_path, image (for 2D items)
     models = {}       # model_name -> dict
-    atlases = {}      # tex_name -> PIL.Image
+    atlases = {}      # tex_name -> PIL.Image or (W, H, bytes)
 
     for key, name, mat, lore, fn in BASE_ITEMS:
-        items.append((key, name, mat, lore, None, None, fn()))
+        items.append((key, name, mat, lore, None, None, fn() if HAS_PIL else None))
     for key, name, mat, fn in PRODUCTS:
-        items.append((key, name, mat, [], None, None, fn(GREEN, 1)))
+        items.append((key, name, mat, [], None, None, fn(GREEN, 1) if HAS_PIL else None))
 
     # Plant atlases + 3D models (generic, dead, and per-strain)
     atlases["plant_tex"] = draw_plant_atlas(GREEN, 1)
@@ -918,7 +793,7 @@ def main():
     items.append(("plant_dead", "<dark_gray>Withered Plant", "DEAD_BUSH", [], None, "item/plant_dead", None))
     models["plant_dead"] = build_plant_model(0, "plant_tex_dead", dead=True)
 
-    for i in range(5):
+    for i in range(STAGES):
         k = f"plant_stage_{i}"
         items.append((k, f"<green>{STAGE_NAMES[i]}", STAGE_MATS[i], [], None, f"item/{k}", None))
         models[k] = build_plant_model(i, "plant_tex")
@@ -927,14 +802,14 @@ def main():
     for sid, sname, col, *_rest in STRAINS:
         c = rgb(col)
         seed = sum(ord(ch) for ch in sid)
-        items.append((f"seed_{sid}", f"<white>{sname} Seeds", "WHEAT_SEEDS", ["<gray>Plant in a grow pot."], None, None, img_seed(c, seed)))
+        items.append((f"seed_{sid}", f"<white>{sname} Seeds", "WHEAT_SEEDS", ["<gray>Plant in a grow pot."], None, None, img_seed(c, seed) if HAS_PIL else None))
         for key, name, mat, fn in PRODUCTS:
-            items.append((f"{key}_{sid}", name, mat, [], key, None, fn(c, seed)))
+            items.append((f"{key}_{sid}", name, mat, [], key, None, fn(c, seed) if HAS_PIL else None))
 
         tex_name = f"plant_tex_{sid}"
         atlases[tex_name] = draw_plant_atlas(c, seed)
         keys = []
-        for i in range(5):
+        for i in range(STAGES):
             k = f"plant_{sid}_stage_{i}"
             keys.append(k)
             items.append((k, f"<green>{sname} {STAGE_NAMES[i]}", STAGE_MATS[i], [], f"plant_stage_{i}", f"item/{k}", None))
@@ -970,7 +845,8 @@ def main():
         else:
             ia += [f"  {key}:", f"    display_name: {q(plain(name))}", "    resource:", "      material: PAPER",
                    "      generate: true", "      textures:", f"        - item/{key}.png"]
-            save_png(image, os.path.join(tex, key + ".png"), colors=96)
+            if image is not None:
+                save_png(image, os.path.join(tex, key + ".png"), colors=96)
 
     res = os.path.join(ROOT, "src", "main", "resources")
     with open(os.path.join(res, "items.yml"), "w", encoding="utf-8") as f:
@@ -982,7 +858,7 @@ def main():
         "# Each strain automatically gets a seed item \"seed_<id>\" and per-strain bud/bag/ground/joint/brick/plant models.",
         "# effects: potion effects given when a joint of this strain is smoked. Format NAME or NAME:level.",
         "#   Duration = joint.duration-seconds x quality (see config.yml). Optional third part caps seconds: NAME:level:maxSeconds",
-        "# stage-items: the 5 plant models (seed ... flowering). Remove the line to use the generic plant models.",
+        "# stage-items: the 4 plant models (seedling ... flowering). Remove the line to use the generic plant models.",
         "strains:",
     ]
     for sid, sname, col, grow, water, yld, sds, mut, decay, opt, qual, eff in STRAINS:

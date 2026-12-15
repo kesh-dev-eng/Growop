@@ -161,29 +161,23 @@ items:
       generate: false
       model_path: item/plant_stage_0
   plant_stage_1:
-    display_name: "Sprout"
+    display_name: "Young Plant"
     resource:
       material: PAPER
       generate: false
       model_path: item/plant_stage_1
   plant_stage_2:
-    display_name: "Young Plant"
+    display_name: "Budding Plant"
     resource:
       material: PAPER
       generate: false
       model_path: item/plant_stage_2
   plant_stage_3:
-    display_name: "Growing Plant"
-    resource:
-      material: PAPER
-      generate: false
-      model_path: item/plant_stage_3
-  plant_stage_4:
     display_name: "Flowering Plant"
     resource:
       material: PAPER
       generate: false
-      model_path: item/plant_stage_4
+      model_path: item/plant_stage_3
   seed_blue_dream:
     display_name: "Blue Dream Seeds"
     resource:
@@ -240,29 +234,23 @@ items:
       generate: false
       model_path: item/plant_blue_dream_stage_0
   plant_blue_dream_stage_1:
-    display_name: "Blue Dream Sprout"
+    display_name: "Blue Dream Young Plant"
     resource:
       material: PAPER
       generate: false
       model_path: item/plant_blue_dream_stage_1
   plant_blue_dream_stage_2:
-    display_name: "Blue Dream Young Plant"
+    display_name: "Blue Dream Budding Plant"
     resource:
       material: PAPER
       generate: false
       model_path: item/plant_blue_dream_stage_2
   plant_blue_dream_stage_3:
-    display_name: "Blue Dream Growing Plant"
-    resource:
-      material: PAPER
-      generate: false
-      model_path: item/plant_blue_dream_stage_3
-  plant_blue_dream_stage_4:
     display_name: "Blue Dream Flowering Plant"
     resource:
       material: PAPER
       generate: false
-      model_path: item/plant_blue_dream_stage_4
+      model_path: item/plant_blue_dream_stage_3
   seed_bubba_kush:
     display_name: "Bubba Kush Seeds"
     resource:
@@ -319,29 +307,23 @@ items:
       generate: false
       model_path: item/plant_bubba_kush_stage_0
   plant_bubba_kush_stage_1:
-    display_name: "Bubba Kush Sprout"
+    display_name: "Bubba Kush Young Plant"
     resource:
       material: PAPER
       generate: false
       model_path: item/plant_bubba_kush_stage_1
   plant_bubba_kush_stage_2:
-    display_name: "Bubba Kush Young Plant"
+    display_name: "Bubba Kush Budding Plant"
     resource:
       material: PAPER
       generate: false
       model_path: item/plant_bubba_kush_stage_2
   plant_bubba_kush_stage_3:
-    display_name: "Bubba Kush Growing Plant"
-    resource:
-      material: PAPER
-      generate: false
-      model_path: item/plant_bubba_kush_stage_3
-  plant_bubba_kush_stage_4:
     display_name: "Bubba Kush Flowering Plant"
     resource:
       material: PAPER
       generate: false
-      model_path: item/plant_bubba_kush_stage_4
+      model_path: item/plant_bubba_kush_stage_3
   seed_super_lemon_haze:
     display_name: "Super Lemon Haze Seeds"
     resource:
@@ -398,29 +380,23 @@ items:
       generate: false
       model_path: item/plant_super_lemon_haze_stage_0
   plant_super_lemon_haze_stage_1:
-    display_name: "Super Lemon Haze Sprout"
+    display_name: "Super Lemon Haze Young Plant"
     resource:
       material: PAPER
       generate: false
       model_path: item/plant_super_lemon_haze_stage_1
   plant_super_lemon_haze_stage_2:
-    display_name: "Super Lemon Haze Young Plant"
+    display_name: "Super Lemon Haze Budding Plant"
     resource:
       material: PAPER
       generate: false
       model_path: item/plant_super_lemon_haze_stage_2
   plant_super_lemon_haze_stage_3:
-    display_name: "Super Lemon Haze Growing Plant"
-    resource:
-      material: PAPER
-      generate: false
-      model_path: item/plant_super_lemon_haze_stage_3
-  plant_super_lemon_haze_stage_4:
     display_name: "Super Lemon Haze Flowering Plant"
     resource:
       material: PAPER
       generate: false
-      model_path: item/plant_super_lemon_haze_stage_4
+      model_path: item/plant_super_lemon_haze_stage_3
   seed_azure_haze:
     display_name: "Azure Haze Seeds"
     resource:
@@ -477,29 +453,23 @@ items:
       generate: false
       model_path: item/plant_azure_haze_stage_0
   plant_azure_haze_stage_1:
-    display_name: "Azure Haze Sprout"
+    display_name: "Azure Haze Young Plant"
     resource:
       material: PAPER
       generate: false
       model_path: item/plant_azure_haze_stage_1
   plant_azure_haze_stage_2:
-    display_name: "Azure Haze Young Plant"
+    display_name: "Azure Haze Budding Plant"
     resource:
       material: PAPER
       generate: false
       model_path: item/plant_azure_haze_stage_2
   plant_azure_haze_stage_3:
-    display_name: "Azure Haze Growing Plant"
-    resource:
-      material: PAPER
-      generate: false
-      model_path: item/plant_azure_haze_stage_3
-  plant_azure_haze_stage_4:
     display_name: "Azure Haze Flowering Plant"
     resource:
       material: PAPER
       generate: false
-      model_path: item/plant_azure_haze_stage_4
+      model_path: item/plant_azure_haze_stage_3
   seed_whitethorn_rose:
     display_name: "Whitethorn Rose Seeds"
     resource:
@@ -556,29 +526,23 @@ items:
       generate: false
       model_path: item/plant_whitethorn_rose_stage_0
   plant_whitethorn_rose_stage_1:
-    display_name: "Whitethorn Rose Sprout"
+    display_name: "Whitethorn Rose Young Plant"
     resource:
       material: PAPER
       generate: false
       model_path: item/plant_whitethorn_rose_stage_1
   plant_whitethorn_rose_stage_2:
-    display_name: "Whitethorn Rose Young Plant"
+    display_name: "Whitethorn Rose Budding Plant"
     resource:
       material: PAPER
       generate: false
       model_path: item/plant_whitethorn_rose_stage_2
   plant_whitethorn_rose_stage_3:
-    display_name: "Whitethorn Rose Growing Plant"
-    resource:
-      material: PAPER
-      generate: false
-      model_path: item/plant_whitethorn_rose_stage_3
-  plant_whitethorn_rose_stage_4:
     display_name: "Whitethorn Rose Flowering Plant"
     resource:
       material: PAPER
       generate: false
-      model_path: item/plant_whitethorn_rose_stage_4
+      model_path: item/plant_whitethorn_rose_stage_3
   seed_og_kush:
     display_name: "OG Kush Seeds"
     resource:
@@ -635,29 +599,23 @@ items:
       generate: false
       model_path: item/plant_og_kush_stage_0
   plant_og_kush_stage_1:
-    display_name: "OG Kush Sprout"
+    display_name: "OG Kush Young Plant"
     resource:
       material: PAPER
       generate: false
       model_path: item/plant_og_kush_stage_1
   plant_og_kush_stage_2:
-    display_name: "OG Kush Young Plant"
+    display_name: "OG Kush Budding Plant"
     resource:
       material: PAPER
       generate: false
       model_path: item/plant_og_kush_stage_2
   plant_og_kush_stage_3:
-    display_name: "OG Kush Growing Plant"
-    resource:
-      material: PAPER
-      generate: false
-      model_path: item/plant_og_kush_stage_3
-  plant_og_kush_stage_4:
     display_name: "OG Kush Flowering Plant"
     resource:
       material: PAPER
       generate: false
-      model_path: item/plant_og_kush_stage_4
+      model_path: item/plant_og_kush_stage_3
   seed_panama_red:
     display_name: "Panama Red Seeds"
     resource:
@@ -714,29 +672,23 @@ items:
       generate: false
       model_path: item/plant_panama_red_stage_0
   plant_panama_red_stage_1:
-    display_name: "Panama Red Sprout"
+    display_name: "Panama Red Young Plant"
     resource:
       material: PAPER
       generate: false
       model_path: item/plant_panama_red_stage_1
   plant_panama_red_stage_2:
-    display_name: "Panama Red Young Plant"
+    display_name: "Panama Red Budding Plant"
     resource:
       material: PAPER
       generate: false
       model_path: item/plant_panama_red_stage_2
   plant_panama_red_stage_3:
-    display_name: "Panama Red Growing Plant"
-    resource:
-      material: PAPER
-      generate: false
-      model_path: item/plant_panama_red_stage_3
-  plant_panama_red_stage_4:
     display_name: "Panama Red Flowering Plant"
     resource:
       material: PAPER
       generate: false
-      model_path: item/plant_panama_red_stage_4
+      model_path: item/plant_panama_red_stage_3
   seed_purple_haze:
     display_name: "Purple Haze Seeds"
     resource:
@@ -793,29 +745,23 @@ items:
       generate: false
       model_path: item/plant_purple_haze_stage_0
   plant_purple_haze_stage_1:
-    display_name: "Purple Haze Sprout"
+    display_name: "Purple Haze Young Plant"
     resource:
       material: PAPER
       generate: false
       model_path: item/plant_purple_haze_stage_1
   plant_purple_haze_stage_2:
-    display_name: "Purple Haze Young Plant"
+    display_name: "Purple Haze Budding Plant"
     resource:
       material: PAPER
       generate: false
       model_path: item/plant_purple_haze_stage_2
   plant_purple_haze_stage_3:
-    display_name: "Purple Haze Growing Plant"
-    resource:
-      material: PAPER
-      generate: false
-      model_path: item/plant_purple_haze_stage_3
-  plant_purple_haze_stage_4:
     display_name: "Purple Haze Flowering Plant"
     resource:
       material: PAPER
       generate: false
-      model_path: item/plant_purple_haze_stage_4
+      model_path: item/plant_purple_haze_stage_3
   seed_ghost_train_haze:
     display_name: "Ghost Train Haze Seeds"
     resource:
@@ -872,29 +818,23 @@ items:
       generate: false
       model_path: item/plant_ghost_train_haze_stage_0
   plant_ghost_train_haze_stage_1:
-    display_name: "Ghost Train Haze Sprout"
+    display_name: "Ghost Train Haze Young Plant"
     resource:
       material: PAPER
       generate: false
       model_path: item/plant_ghost_train_haze_stage_1
   plant_ghost_train_haze_stage_2:
-    display_name: "Ghost Train Haze Young Plant"
+    display_name: "Ghost Train Haze Budding Plant"
     resource:
       material: PAPER
       generate: false
       model_path: item/plant_ghost_train_haze_stage_2
   plant_ghost_train_haze_stage_3:
-    display_name: "Ghost Train Haze Growing Plant"
-    resource:
-      material: PAPER
-      generate: false
-      model_path: item/plant_ghost_train_haze_stage_3
-  plant_ghost_train_haze_stage_4:
     display_name: "Ghost Train Haze Flowering Plant"
     resource:
       material: PAPER
       generate: false
-      model_path: item/plant_ghost_train_haze_stage_4
+      model_path: item/plant_ghost_train_haze_stage_3
   seed_pineapple_express:
     display_name: "Pineapple Express Seeds"
     resource:
@@ -951,26 +891,20 @@ items:
       generate: false
       model_path: item/plant_pineapple_express_stage_0
   plant_pineapple_express_stage_1:
-    display_name: "Pineapple Express Sprout"
+    display_name: "Pineapple Express Young Plant"
     resource:
       material: PAPER
       generate: false
       model_path: item/plant_pineapple_express_stage_1
   plant_pineapple_express_stage_2:
-    display_name: "Pineapple Express Young Plant"
+    display_name: "Pineapple Express Budding Plant"
     resource:
       material: PAPER
       generate: false
       model_path: item/plant_pineapple_express_stage_2
   plant_pineapple_express_stage_3:
-    display_name: "Pineapple Express Growing Plant"
-    resource:
-      material: PAPER
-      generate: false
-      model_path: item/plant_pineapple_express_stage_3
-  plant_pineapple_express_stage_4:
     display_name: "Pineapple Express Flowering Plant"
     resource:
       material: PAPER
       generate: false
-      model_path: item/plant_pineapple_express_stage_4
+      model_path: item/plant_pineapple_express_stage_3

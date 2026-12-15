@@ -192,6 +192,10 @@ public final class ItemService {
         return key.equals(idOf(it));
     }
 
+    public boolean isItemsAdderHooked() {
+        return iaPresent;
+    }
+
     /** True when the ItemStack was resolved from ItemsAdder (so custom 3D models apply). */
     public boolean isCustom(ItemStack it) {
         if (!iaPresent || it == null || it.getType().isAir()) {
@@ -251,10 +255,14 @@ public final class ItemService {
                 if (cs != null) {
                     String defKey = iaKey.get((String) iaGetId.invoke(cs));
                     if (defKey != null) {
+                        String best = null;
                         for (Strain st : plugin.strains().all()) {
-                            if (defKey.endsWith("_" + st.id())) {
-                                return st.id();
+                            if (defKey.endsWith("_" + st.id()) && (best == null || st.id().length() > best.length())) {
+                                best = st.id();
                             }
+                        }
+                        if (best != null) {
+                            return best;
                         }
                     }
                 }
